@@ -2,14 +2,14 @@
 🗓 Deadline: <b>Sat 21 Nov, 19:00</b> (SGT)
 💰 Bank £2.8m · 🔄 Free transfers: <b>1</b> (estimated)
 
-<b>📈 TOP 5 · next 3 GWs</b>  (your squad: 194.5 xPts)
+<b>📈 TOP 5 · next 3 GWs</b>  (your squad: 194.6 xPts)
 🥇 <b>+3.2</b> net: Dubravka ➜ Trafford (LEE, £5.0m)
 🥈 <b>+2.8</b> net: Dubravka ➜ Tzolakis (HUL, £4.7m)
 🥉 <b>+2.6</b> net: Thomas ➜ Muharemović (LEE, £5.1m)
 4️⃣ <b>+2.5</b> net: Barnes ➜ Rudoni (COV, £4.9m)
 5️⃣ <b>+2.5</b> net: Thomas ➜ De Cuyper (BHA, £5.4m)
 
-<b>📈 TOP 5 · next 5 GWs</b>  (your squad: 326.4 xPts)
+<b>📈 TOP 5 · next 5 GWs</b>  (your squad: 326.6 xPts)
 🥇 <b>+6.3</b> net (+10.3 − 4 hit), 2 moves:
       Dubravka ➜ Trafford (LEE, £5.0m)
       Thomas ➜ Muharemović (LEE, £5.1m)
@@ -24,17 +24,19 @@
       Dubravka ➜ Trafford (LEE, £5.0m)
       Thomas ➜ Vuskovic (BHA, £5.2m)
 
-👑 <b>Captain GW11:</b> Haaland (7.4 xPts)
+👑 <b>Captain GW11:</b> Haaland (7.5 xPts)
 🥈 <b>Vice:</b> Van Hecke (6.4)
 
 🧩 <b>Best XI GW11</b> (after the 3-GW move)
 GKP: Trafford 4.4
 DEF: Van Hecke 6.4, Konsa 5.3, Calafiori 4.6
 MID: Manzambi 5.1, Groß 4.5, Rogers 4.5, Palmer 4.4
-FWD: Haaland 7.4, N.Jackson 6.1, Barry 5.5
+FWD: Haaland 7.5, N.Jackson 6.1, Barry 5.5
 🪑 Bench: Raya, Gvardiol, Barnes, Thomas
 
-🚑 <b>Injury flags:</b> Thomas 50%
+🚑 <b>Team news</b> (FPL)
+• Thomas (your): Calf injury - 50% chance of playing – 50% to play
+<i>no API-Football key – midweek games not checked</i>
 
 📊 <b>Model check</b> (GW3–9, 2434 player-games)
 Avg miss: <b>2.20 pts</b> per player · guesses a bit low (-0.17)
