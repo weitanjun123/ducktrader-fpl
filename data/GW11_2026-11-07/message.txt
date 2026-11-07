@@ -2,43 +2,37 @@
 🗓 Deadline: <b>Sat 21 Nov, 19:00</b> (SGT)
 💰 Bank £2.8m · 🔄 Free transfers: <b>1</b> (estimated)
 
-<b>📈 TOP 5 · next 3 GWs</b>  (your squad: 182.3 xPts)
-🥇 <b>+3.7</b> net: Manzambi ➜ Rudoni (COV, £4.9m)
-🥈 <b>+3.6</b> net: Manzambi ➜ Tavernier (BOU, £6.6m)
-🥉 <b>+3.4</b> net: Dubravka ➜ Trafford (LEE, £5.0m)
-4️⃣ <b>+3.2</b> net (+7.2 − 4 hit), 2 moves:
-      Manzambi ➜ Rudoni (COV, £4.9m)
-      Dubravka ➜ Trafford (LEE, £5.0m)
-5️⃣ <b>+3.0</b> net (+7.0 − 4 hit), 2 moves:
-      Manzambi ➜ Tavernier (BOU, £6.6m)
-      Dubravka ➜ Trafford (LEE, £5.0m)
+<b>📈 TOP 5 · next 3 GWs</b>  (your squad: 195.1 xPts)
+🥇 <b>+3.2</b> net: Dubravka ➜ Trafford (LEE, £5.0m)
+🥈 <b>+2.8</b> net: Dubravka ➜ Tzolakis (HUL, £4.7m)
+🥉 <b>+2.5</b> net: Barnes ➜ Rudoni (COV, £4.9m)
+4️⃣ <b>+2.5</b> net: Thomas ➜ De Cuyper (BHA, £5.4m)
+5️⃣ <b>+2.5</b> net: Thomas ➜ Muharemović (LEE, £5.1m)
 
-<b>📈 TOP 5 · next 5 GWs</b>  (your squad: 305.6 xPts)
-🥇 <b>+7.3</b> net (+11.3 − 4 hit), 2 moves:
-      Dubravka ➜ Trafford (LEE, £5.0m)
-      Manzambi ➜ Mbeumo (MUN, £7.9m)
-🥈 <b>+7.0</b> net (+11.0 − 4 hit), 2 moves:
+<b>📈 TOP 5 · next 5 GWs</b>  (your squad: 327.6 xPts)
+🥇 <b>+6.0</b> net (+10.0 − 4 hit), 2 moves:
       Dubravka ➜ Trafford (LEE, £5.0m)
       Thomas ➜ Muharemović (LEE, £5.1m)
-🥉 <b>+6.9</b> net (+10.9 − 4 hit), 2 moves:
+🥈 <b>+5.6</b> net (+9.6 − 4 hit), 2 moves:
       Dubravka ➜ Trafford (LEE, £5.0m)
-      Manzambi ➜ Rudoni (COV, £4.9m)
-4️⃣ <b>+6.8</b> net (+10.8 − 4 hit), 2 moves:
-      Manzambi ➜ Mbeumo (MUN, £7.9m)
-      Thomas ➜ Muharemović (LEE, £5.1m)
-5️⃣ <b>+6.6</b> net (+10.6 − 4 hit), 2 moves:
+      Thomas ➜ De Cuyper (BHA, £5.4m)
+🥉 <b>+5.3</b> net: Dubravka ➜ Trafford (LEE, £5.0m)
+4️⃣ <b>+5.2</b> net (+9.2 − 4 hit), 2 moves:
       Dubravka ➜ Trafford (LEE, £5.0m)
-      Manzambi ➜ Tavernier (BOU, £6.6m)
+      Gvardiol ➜ Muharemović (LEE, £5.1m)
+5️⃣ <b>+4.9</b> net (+8.9 − 4 hit), 2 moves:
+      Dubravka ➜ Trafford (LEE, £5.0m)
+      Thomas ➜ Vuskovic (BHA, £5.2m)
 
-👑 <b>Captain GW11:</b> Haaland (7.1 xPts)
-🥈 <b>Vice:</b> Van Hecke (6.0)
+👑 <b>Captain GW11:</b> Haaland (7.4 xPts)
+🥈 <b>Vice:</b> Van Hecke (6.3)
 
 🧩 <b>Best XI GW11</b> (after the 3-GW move)
-GKP: Raya 4.1
-DEF: Van Hecke 6.0, Konsa 5.0, Calafiori 4.3
-MID: Rudoni 5.9, Rogers 4.3, Palmer 4.2, Groß 4.0
-FWD: Haaland 7.1, Barry 5.8, N.Jackson 5.1
-🪑 Bench: Dubravka, Barnes, Gvardiol, Thomas
+GKP: Trafford 4.4
+DEF: Van Hecke 6.3, Konsa 5.4, Calafiori 4.6
+MID: Manzambi 5.1, Groß 4.7, Rogers 4.5, Palmer 4.4
+FWD: Haaland 7.4, N.Jackson 6.1, Barry 5.7
+🪑 Bench: Raya, Gvardiol, Barnes, Thomas
 
 🚑 <b>Injury flags:</b> Thomas 50%
 
