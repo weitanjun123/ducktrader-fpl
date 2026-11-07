@@ -1,0 +1,34 @@
+⚽ <b>FPL GW11 TRANSFER PLAN</b>
+🗓 Deadline: <b>Sat 21 Nov, 19:00</b> (SGT)
+💰 Bank £2.8m · 🔄 Free transfers: <b>1</b>
+
+<b>📈 Next 3 GWs</b>  (your squad: 182.3 xPts)
+✅ <b>Best move: 1 transfer</b>  +3.7 xPts net
+   ❌ Manzambi ➜ ✅ Rudoni (COV, £4.9m)
+<i>Other good single moves:</i>
+   • Manzambi ➜ Tavernier (BOU, £6.6m)  +3.6
+   • Dubravka ➜ Trafford (LEE, £5.0m)  +3.4
+   • Thomas ➜ Muharemović (LEE, £5.1m)  +2.9
+
+<b>📈 Next 5 GWs</b>  (your squad: 305.6 xPts)
+✅ <b>Best move: 2 transfers</b>  +7.3 xPts net  (−4 hit)
+   ❌ Dubravka ➜ ✅ Trafford (LEE, £5.0m)
+   ❌ Manzambi ➜ ✅ Mbeumo (MUN, £7.9m)
+<i>Other good single moves:</i>
+   • Manzambi ➜ Mbeumo (MUN, £7.9m)  +5.6
+   • Thomas ➜ Muharemović (LEE, £5.1m)  +5.3
+   • Manzambi ➜ Rudoni (COV, £4.9m)  +5.2
+
+👑 <b>Captain GW11:</b> Haaland (7.1 xPts)
+🥈 <b>Vice:</b> Van Hecke (6.0)
+
+🧩 <b>Best XI GW11</b> (after the 3-GW move)
+GKP: Raya 4.1
+DEF: Van Hecke 6.0, Konsa 5.0, Calafiori 4.3
+MID: Rudoni 5.9, Rogers 4.3, Palmer 4.2, Groß 4.0
+FWD: Haaland 7.1, Barry 5.8, N.Jackson 5.1
+🪑 Bench: Dubravka, Barnes, Gvardiol, Thomas
+
+🚑 <b>Injury flags:</b> Thomas 50%
+
+<i>xPts = DuckTrader model using FPL API xG/xA, minutes and fixtures. Prices use current cost; your real sell price may be a little lower.</i>
