@@ -2,9 +2,8 @@ name: FPL transfer plan
 
 on:
   schedule:
-    # twice a day; the bot only sends once per gameweek, 18–42h before the deadline
+    # wakes once a day (9:17am SGT); only DMs once per gameweek, ~1 day before the deadline
     - cron: "17 1 * * *"
-    - cron: "17 13 * * *"
   workflow_dispatch:
     inputs:
       force:
@@ -49,6 +48,7 @@ jobs:
           FPL_TEAM_ID: ${{ vars.FPL_TEAM_ID || '733983' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
           FORCE: ${{ github.event_name == 'workflow_dispatch' && (inputs.force || inputs.apply_proposal) && '1' || '0' }}
           FREE_TRANSFERS: ${{ inputs.free_transfers || vars.FREE_TRANSFERS || '' }}
         run: python fpl_bot.py

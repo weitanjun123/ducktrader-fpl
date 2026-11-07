@@ -36,7 +36,7 @@ CS_PTS = {1: 4, 2: 4, 3: 1, 4: 0}
 DC_THRESHOLD = {1: None, 2: 10, 3: 12, 4: 12}   # 2025/26 defensive contribution rule
 HORIZONS = (3, 5)
 HIT = 4
-SEND_WINDOW_H = (18, 42)   # send when the deadline is this many hours away
+SEND_WINDOW_H = (16, 44)   # send when the deadline is this many hours away (bot wakes once a day)
 RECENT_GWS = 6
 CALIBRATION_FILE = ROOT / "calibration.json"
 DEFAULT_PARAMS = {
@@ -46,7 +46,9 @@ DEFAULT_PARAMS = {
     "recent_w": 0.45,         # weight of the last 6 GWs vs the whole season
     "home_adv": 1.12,         # home team goals multiplier (away gets 2 - home_adv - 0.02)
     "pos_mult": {"1": 1.0, "2": 1.0, "3": 1.0, "4": 1.0},  # per-position correction
+    "midweek_full_mult": 0.92,  # minutes multiplier next GW after 75+ min in a cup/European game
 }
+LAST_EXP_MIN: dict[int, float] = {}   # expected minutes for the first projected GW (for the scorecard)
 
 
 def load_params():
@@ -239,7 +241,7 @@ def xpts_fixture(pos, r, lam_for, lam_ag, team_att):
     return max(0.0, pts) * PARAMS["pos_mult"].get(str(pos), 1.0)
 
 
-def project(players, teams, fixtures, histories, next_gw, last_gw):
+def project(players, teams, fixtures, histories, next_gw, last_gw, midweek=None):
     att, dfn, avg = team_ratings(teams, fixtures, players)
     gws = list(range(next_gw, min(next_gw + max(HORIZONS), last_gw + 1)))
     lam = fixture_lambdas(fixtures, att, dfn, avg, set(gws))
@@ -250,9 +252,15 @@ def project(players, teams, fixtures, histories, next_gw, last_gw):
     proj = {}
     for p in players:
         r = player_rates(p, histories.get(p["id"]), team_games[p["team"]])
+        mw = (midweek or {}).get(p["id"], 0)
+        r0 = r
+        if mw >= 75:   # tired legs / rotation after a full cup or European game
+            m = PARAMS.get("midweek_full_mult", 1.0)
+            r0 = dict(r, exp_min=r["exp_min"] * m, p60=r["p60"] * m)
+        LAST_EXP_MIN[p["id"]] = r0["exp_min"]
         by_gw = {}
         for i, gw in enumerate(gws):
-            rr = r
+            rr = r0 if i == 0 else r
             if i > 0 and r["avail_next"] < 1:   # injured players: assume gradual return
                 rr = dict(r, exp_min=r["exp_min"] / max(r["avail_next"], 0.25) * min(1, r["avail_next"] + 0.25 * i),
                           p60=min(0.95, r["p60"] / max(r["avail_next"], 0.25) * min(1, r["avail_next"] + 0.25 * i)))
@@ -395,7 +403,8 @@ def model_check_lines():
            f"Avg miss: <b>{cur['mae']:.2f} pts</b> per player · "
            + ("guesses a bit high" if cur["bias"] > 0.15 else "guesses a bit low" if cur["bias"] < -0.15 else "no overall lean")
            + f" ({cur['bias']:+.2f})",
-           f"Its top-30 picks scored {cur['top30_avg_actual']:.1f} pts on average"]
+           f"Its top-30 picks scored {cur['top30_avg_actual']:.1f} pts on average"
+           + (f" · minutes off by {cur['minutes_mae']:.0f}′" if "minutes_mae" in cur else "")]
     worst = max(cur["by_pos"].items(), key=lambda kv: abs(kv[1]["proj_avg"] - kv[1]["actual_avg"]))
     if abs(worst[1]["proj_avg"] - worst[1]["actual_avg"]) > 0.2:
         out.append(f"Biggest gap: {worst[0]} – predicted {worst[1]['proj_avg']:.1f}, got {worst[1]['actual_avg']:.1f}")
@@ -467,11 +476,28 @@ def build_message(ctx) -> str:
     out_b = sorted([x for x in bench if P[x]["element_type"] != 1], key=lambda x: -proj[x].get(gw, 0))
     lines.append("🪑 Bench: " + ", ".join(f"{name(x)}" for x in gk_b + out_b))
 
-    flagged = [x for x in sq if P[x].get("chance_of_playing_next_round") not in (None, 100)]
-    if flagged:
+    # team news for your squad + every player the plan suggests buying
+    rec_in = []
+    for H in HORIZONS:
+        for _, moves, _ in top_moves(ctx["results"][H], ft, 5):
+            rec_in += [i for _, i in moves]
+    watch = list(dict.fromkeys(list(ctx["orig_squad"]) + sq + rec_in))
+    news = [x for x in watch if P[x].get("news") or P[x].get("chance_of_playing_next_round") not in (None, 100)]
+    if news:
         lines.append("")
-        lines.append("🚑 <b>Injury flags:</b> " + ", ".join(
-            f"{name(x)} {P[x].get('chance_of_playing_next_round')}%" for x in flagged))
+        lines.append("🚑 <b>Team news</b> (FPL)")
+        for x in news:
+            ch = P[x].get("chance_of_playing_next_round")
+            who = "your" if x in ctx["orig_squad"] else "target"
+            lines.append(f"• {name(x)} ({who}): {esc(P[x].get('news') or '')}"
+                         + (f" – {ch}% to play" if ch is not None else ""))
+    mw = ctx.get("midweek") or {}
+    tired = [x for x in watch if mw.get(x, 0) >= 60]
+    if tired:
+        lines.append("🔁 <b>Played midweek:</b> " + ", ".join(f"{name(x)} {mw[x]}′" for x in tired)
+                     + " (rotation risk built in)")
+    if ctx.get("mw_note"):
+        lines.append(f"<i>{esc(ctx['mw_note'])}</i>")
     lines += model_check_lines()
     lines += ["", "<i>xPts = DuckTrader model using FPL API xG/xA, minutes and fixtures. "
               "Prices use current cost; your real sell price may be a little lower.</i>"]
@@ -558,7 +584,14 @@ def main():
             time.sleep(0.15)
 
     last_gw = max(e["id"] for e in events)
-    proj, gws, _ = project(players, boot["teams"], fixtures, histories, next_gw, last_gw)
+    season = deadline.year if deadline.month >= 7 else deadline.year - 1
+    if api.data_dir:
+        midweek, mw_note = {}, "midweek: not checked in test mode"
+    else:
+        from midweek import midweek_minutes
+        midweek, mw_note = midweek_minutes(boot, deadline, season)
+    print(mw_note)
+    proj, gws, _ = project(players, boot["teams"], fixtures, histories, next_gw, last_gw, midweek)
 
     results = {}
     for H in HORIZONS:
@@ -579,9 +612,9 @@ def main():
     sgt = deadline.astimezone(timezone.utc).timestamp() + 8 * 3600
     deadline_local = datetime.fromtimestamp(sgt, tz=timezone.utc).strftime("%a %d %b, %H:%M")
     msg = build_message({
-        "players": P, "teams": T, "next_gw": next_gw, "ft": ft, "ft_est": not ft_override,
+        "players": P, "teams": T, "next_gw": next_gw, "orig_squad": squad, "ft": ft, "ft_est": not ft_override,
         "bank": bank, "results": results, "final_squad": final_squad, "proj": proj,
-        "deadline_local": deadline_local,
+        "deadline_local": deadline_local, "midweek": midweek, "mw_note": mw_note,
     })
     print(f"GW{next_gw} plan built (deadline {deadline_local} SGT, {hours:.1f}h away).")
     send_telegram(msg)

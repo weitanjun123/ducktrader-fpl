@@ -110,6 +110,7 @@ def evaluate(params, cases, teams):
         err = n = bias = 0.0
         by_pos = {k: [0.0, 0.0, 0.0, 0] for k in (1, 2, 3, 4)}   # abs err, proj, actual, n
         top_hits, top_n = 0.0, 0
+        min_err = min_n = 0.0
         for gw, players, fx, hb, act in cases:
             proj, _, _ = fb.project(players, teams, fx, hb, gw, gw)
             pos = {p["id"]: p["element_type"] for p in players}
@@ -119,6 +120,7 @@ def evaluate(params, cases, teams):
                 a, mins = act.get(pid, (0, 0))
                 if mins == 0 and pr < 1.0:
                     continue                     # not involved and not expected to be
+                min_err += abs(fb.LAST_EXP_MIN.get(pid, 0) - mins); min_n += 1
                 rows.append((pr, a))
                 e = abs(pr - a)
                 err += e; bias += pr - a; n += 1
@@ -129,6 +131,7 @@ def evaluate(params, cases, teams):
             top_hits += sum(a for _, a in top); top_n += len(top)
         return {
             "mae": err / max(n, 1), "bias": bias / max(n, 1), "n": int(n),
+            "minutes_mae": min_err / max(min_n, 1),
             "top30_avg_actual": top_hits / max(top_n, 1),
             "by_pos": {fb.POS[k]: {"mae": v[0] / max(v[3], 1), "proj_avg": v[1] / max(v[3], 1),
                                    "actual_avg": v[2] / max(v[3], 1), "n": v[3]} for k, v in by_pos.items()},
@@ -255,11 +258,11 @@ def main():
     with BACKTEST_CSV.open("a", newline="") as fh:
         w = csv.writer(fh)
         if new_file:
-            w.writerow(["learned_on", "gw", "mae", "bias", "top30_avg_actual", "players"])
+            w.writerow(["learned_on", "gw", "mae", "bias", "top30_avg_actual", "players", "minutes_mae"])
         for c in cases:
             r = evaluate(current, [c], boot["teams"])
             w.writerow([datetime.now(timezone.utc).strftime("%Y-%m-%d"), c[0],
-                        round(r["mae"], 3), round(r["bias"], 3), round(r["top30_avg_actual"], 2), r["n"]])
+                        round(r["mae"], 3), round(r["bias"], 3), round(r["top30_avg_actual"], 2), r["n"], round(r["minutes_mae"], 1)])
 
     gain = (cur["mae"] - new["mae"]) / cur["mae"] if cur["mae"] else 0
     changes = []
