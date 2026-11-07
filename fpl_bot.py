@@ -490,7 +490,7 @@ def build_message(ctx) -> str:
             ch = P[x].get("chance_of_playing_next_round")
             who = "your" if x in ctx["orig_squad"] else "target"
             lines.append(f"• {name(x)} ({who}): {esc(P[x].get('news') or '')}"
-                         + (f" – {ch}% to play" if ch is not None else ""))
+                         + (f" – {ch}% to play" if ch is not None and "%" not in (P[x].get("news") or "") else ""))
     mw = ctx.get("midweek") or {}
     tired = [x for x in watch if mw.get(x, 0) >= 60]
     if tired:
