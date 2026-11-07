@@ -314,23 +314,26 @@ def optimise(squad, bank, players_by_id, proj, gws, n_cands=30):
 
 
 # ------------------------------------------------------------ free transfers
-def estimate_free_transfers(history):
+def estimate_free_transfers(history, next_gw, anchor=None):
+    """Free transfers for next_gw. anchor = {"gw": g, "ft": n} = Tan told us he had n FTs for GW g."""
     if not history:
         return 1
     chips = {c["event"]: c["name"] for c in history.get("chips", [])}
-    ft = None
-    for row in history.get("current", []):
-        gw = row["event"]
-        if ft is None:          # first gameweek played: no transfers used
-            ft = 1
+    rows = {r["event"]: r for r in history.get("current", [])}
+    if anchor and anchor.get("gw", 999) <= next_gw:
+        ft, start = int(anchor["ft"]), int(anchor["gw"])
+    else:
+        ft, start = 1, (min(rows) + 1 if rows else next_gw)   # GW after the first one played
+    for gw in range(start, next_gw):        # ft = free transfers available for `gw`
+        row = rows.get(gw)
+        if row is None:                     # blank week for us: still gain one
+            ft = min(5, ft + 1)
             continue
-        chip = chips.get(gw)
-        if chip in ("wildcard", "freehit"):
-            ft = min(5, ft + 1) if gw > 1 else ft
+        if chips.get(gw) in ("wildcard", "freehit"):
+            ft = min(5, ft + 1)
             continue
-        used = row.get("event_transfers", 0)
-        ft = min(5, max(0, ft - used) + 1)
-    return ft or 1
+        ft = min(5, max(0, ft - row.get("event_transfers", 0)) + 1)
+    return max(1, ft)
 
 
 # ------------------------------------------------------------------ message
@@ -473,7 +476,14 @@ def main():
     bank = (picks.get("entry_history") or {}).get("bank", entry.get("last_deadline_bank", 0))
 
     ft_override = os.environ.get("FREE_TRANSFERS")
-    ft = int(ft_override) if ft_override else estimate_free_transfers(hist)
+    anchor_file = ROOT / "ft_anchor.json"
+    anchor = json.loads(anchor_file.read_text()) if anchor_file.exists() else None
+    if ft_override:
+        ft = int(ft_override)
+        if not api.data_dir:   # remember it: later weeks count forward from here
+            anchor_file.write_text(json.dumps({"gw": next_gw, "ft": ft}))
+    else:
+        ft = estimate_free_transfers(hist, next_gw, anchor)
 
     # recent-form histories: squad + strongest candidates by season xGI / points
     rough = sorted(players, key=lambda p: -(f(p.get("expected_goal_involvements")) + 0.15 * f(p.get("total_points"))))

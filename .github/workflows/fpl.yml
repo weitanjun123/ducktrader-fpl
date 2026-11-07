@@ -47,5 +47,6 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           [ -d data ] && git add -A data
           [ -f state.json ] && git add state.json
+          [ -f ft_anchor.json ] && git add ft_anchor.json
           true
           git diff --cached --quiet || (git commit -m "FPL data $(date -u +%F)" && git push)
