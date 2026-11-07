@@ -1,0 +1,540 @@
+#!/usr/bin/env python3
+"""DuckTrader FPL transfer bot.
+
+Pulls the free official FPL API, projects every player's points for the
+next 3 and 5 gameweeks, searches all legal 0/1/2-transfer moves for one
+FPL team, and DMs the result to Telegram.
+
+Env vars:
+  FPL_TEAM_ID          FPL entry id (default 733983)
+  TELEGRAM_BOT_TOKEN   bot token (no message is sent if missing)
+  TELEGRAM_CHAT_ID     chat to DM (Tan's user id)
+  FREE_TRANSFERS       optional override of free transfers available
+  FORCE                "1" = send now even if the deadline is not ~24h away
+  DRY_RUN              "1" = print the message instead of sending
+  FPL_DATA_DIR         use saved JSON from this folder instead of the API (testing)
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import sys
+import time
+from datetime import datetime, timezone
+from itertools import combinations
+from pathlib import Path
+
+import requests
+
+API = "https://fantasy.premierleague.com/api"
+ROOT = Path(__file__).resolve().parent
+STATE_FILE = ROOT / "state.json"
+POS = {1: "GKP", 2: "DEF", 3: "MID", 4: "FWD"}
+GOAL_PTS = {1: 6, 2: 6, 3: 5, 4: 4}
+CS_PTS = {1: 4, 2: 4, 3: 1, 4: 0}
+DC_THRESHOLD = {1: None, 2: 10, 3: 12, 4: 12}   # 2025/26 defensive contribution rule
+HORIZONS = (3, 5)
+HIT = 4
+SEND_WINDOW_H = (18, 42)   # send when the deadline is this many hours away
+RECENT_GWS = 6
+HEADERS = {"User-Agent": "ducktrader-fpl-bot"}
+
+
+# --------------------------------------------------------------------- data
+class Fpl:
+    def __init__(self, data_dir: str | None = None):
+        self.data_dir = Path(data_dir) if data_dir else None
+        self.raw: dict[str, object] = {}
+
+    def get(self, path: str):
+        key = path.strip("/").replace("/", "_") + ".json"
+        if self.data_dir:
+            f = self.data_dir / key
+            return json.loads(f.read_text()) if f.exists() else None
+        for attempt in range(4):
+            try:
+                r = requests.get(f"{API}/{path}", headers=HEADERS, timeout=30)
+                if r.status_code == 404:
+                    return None
+                r.raise_for_status()
+                data = r.json()
+                self.raw[key] = data
+                return data
+            except Exception:
+                if attempt == 3:
+                    raise
+                time.sleep(3 * (attempt + 1))
+
+    def save(self, folder: Path, names: tuple[str, ...]):
+        folder.mkdir(parents=True, exist_ok=True)
+        for k, v in self.raw.items():
+            if any(k.startswith(n) for n in names):
+                (folder / k).write_text(json.dumps(v, separators=(",", ":")))
+
+
+def f(x, default=0.0) -> float:
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return default
+
+
+# --------------------------------------------------------------- team model
+def team_ratings(teams, fixtures, players):
+    """Attack/defence multipliers per team from goals + xG (blended, shrunk)."""
+    gp = {t["id"]: 0 for t in teams}
+    gf = {t["id"]: 0.0 for t in teams}
+    ga = {t["id"]: 0.0 for t in teams}
+    for fx in fixtures:
+        if not fx.get("finished") or fx.get("team_h_score") is None:
+            continue
+        h, a = fx["team_h"], fx["team_a"]
+        gp[h] += 1; gp[a] += 1
+        gf[h] += fx["team_h_score"]; ga[h] += fx["team_a_score"]
+        gf[a] += fx["team_a_score"]; ga[a] += fx["team_h_score"]
+    xg = {t["id"]: 0.0 for t in teams}
+    xgc = {t["id"]: 0.0 for t in teams}
+    for p in players:
+        xg[p["team"]] += f(p.get("expected_goals"))
+        if p["element_type"] == 1:      # keepers play 90: their xGC ~= team xGC
+            xgc[p["team"]] += f(p.get("expected_goals_conceded"))
+    tot_games = max(1, sum(gp.values()))
+    league_avg = max(0.8, (sum(gf.values()) + sum(xg.values())) / 2 / tot_games)
+    k = 5  # games of shrinkage toward average
+    att, dfn = {}, {}
+    for tid in gp:
+        n = gp[tid]
+        f_for = (0.5 * gf[tid] + 0.5 * xg[tid] + k * league_avg) / (n + k)
+        f_ag = (0.5 * ga[tid] + 0.5 * xgc[tid] + k * league_avg) / (n + k)
+        att[tid] = f_for / league_avg
+        dfn[tid] = f_ag / league_avg      # >1 = leaky defence
+    return att, dfn, league_avg
+
+
+def fixture_lambdas(fixtures, att, dfn, avg, gws):
+    """{team: {gw: [(goals_for, goals_against), ...]}} for upcoming gws."""
+    out: dict[int, dict[int, list]] = {}
+    for fx in fixtures:
+        gw = fx.get("event")
+        if gw not in gws or fx.get("finished"):
+            continue
+        h, a = fx["team_h"], fx["team_a"]
+        lh = avg * att[h] * dfn[a] * 1.12
+        la = avg * att[a] * dfn[h] * 0.90
+        out.setdefault(h, {}).setdefault(gw, []).append((lh, la, a, True))
+        out.setdefault(a, {}).setdefault(gw, []).append((la, lh, h, False))
+    return out
+
+
+# ------------------------------------------------------------- player model
+def poisson_ge(mu, k):
+    if mu <= 0:
+        return 0.0
+    s, term = 0.0, math.exp(-mu)
+    for i in range(k):
+        s += term
+        term *= mu / (i + 1)
+    return max(0.0, 1 - s)
+
+
+def player_rates(p, hist, team_games):
+    """Per-90 rates (blended season + recent) and minutes expectation."""
+    mins = f(p.get("minutes"))
+    starts = f(p.get("starts"))
+    pos = p["element_type"]
+    prior = {1: (0.0, 0.03), 2: (0.04, 0.06), 3: (0.15, 0.13), 4: (0.33, 0.10)}[pos]
+    k = 3.0  # 270 minutes of shrinkage
+    n90 = mins / 90
+    xg90 = (f(p.get("expected_goals")) + prior[0] * k) / (n90 + k)
+    xa90 = (f(p.get("expected_assists")) + prior[1] * k) / (n90 + k)
+
+    # recent form from element-summary history
+    rec_min = rec_xg = rec_xa = 0.0
+    rec_games = 0
+    if hist:
+        last = hist[-RECENT_GWS:]
+        rec_games = len({h["round"] for h in last})
+        for h in last:
+            rec_min += f(h.get("minutes"))
+            rec_xg += f(h.get("expected_goals"))
+            rec_xa += f(h.get("expected_assists"))
+        if rec_min >= 180:
+            r90 = rec_min / 90
+            xg90 = 0.55 * xg90 + 0.45 * (rec_xg + prior[0] * k) / (r90 + k)
+            xa90 = 0.55 * xa90 + 0.45 * (rec_xa + prior[1] * k) / (r90 + k)
+
+    # minutes: share of team games started, leaning on recent games
+    season_start_rate = starts / team_games if team_games else 0.5
+    mins_per_app = mins / max(starts, 1) if starts else 60
+    mins_per_app = min(90.0, max(45.0, mins_per_app))
+    if rec_games:
+        rec_rate = min(1.0, rec_min / (90 * rec_games))
+        exp_share = 0.35 * min(1.0, season_start_rate * mins_per_app / 90) + 0.65 * rec_rate
+    else:
+        exp_share = min(1.0, season_start_rate * mins_per_app / 90)
+    chance = p.get("chance_of_playing_next_round")
+    status = p.get("status", "a")
+    if status in ("i", "s", "u", "n") and chance is None:
+        chance = 0
+    avail = 1.0 if chance is None else f(chance) / 100
+    exp_min = 90 * exp_share * avail
+    p60 = min(0.97, exp_min / 90 * 1.05) if exp_min >= 50 else exp_min / 90 * 0.7
+
+    per90 = lambda key: f(p.get(key)) / max(n90, 1)
+    return {
+        "xg90": xg90, "xa90": xa90, "exp_min": exp_min, "p60": p60,
+        "avail_next": avail,
+        "bonus90": (f(p.get("bonus")) + 0.2 * k) / (n90 + k),
+        "saves90": per90("saves"),
+        "dc90": per90("defensive_contribution"),
+        "yc90": per90("yellow_cards"),
+    }
+
+
+def xpts_fixture(pos, r, lam_for, lam_ag, team_att):
+    m = r["exp_min"] / 90
+    if m <= 0:
+        return 0.0
+    scale = lam_for / max(0.3, team_att)   # fixture vs the team's usual output
+    xg = r["xg90"] * m * scale
+    xa = r["xa90"] * m * scale
+    pts = 1 * min(1.0, m * 1.15) + 1 * r["p60"]          # appearance
+    pts += GOAL_PTS[pos] * xg + 3 * xa
+    cs = math.exp(-lam_ag) * r["p60"]
+    pts += CS_PTS[pos] * cs
+    if pos in (1, 2):
+        pts -= 0.5 * lam_ag * m * 0.85                    # -1 per 2 conceded
+    if pos == 1:
+        pts += r["saves90"] * m / 3 * (0.6 + 0.4 * lam_ag / 1.4)
+    thr = DC_THRESHOLD[pos]
+    if thr:
+        pts += 2 * poisson_ge(r["dc90"] * m, thr) * min(1, r["p60"] / 0.8 if r["p60"] else 0)
+    pts += r["bonus90"] * m * (0.7 + 0.3 * scale)
+    pts -= r["yc90"] * m
+    return max(0.0, pts)
+
+
+def project(players, teams, fixtures, histories, next_gw, last_gw):
+    att, dfn, avg = team_ratings(teams, fixtures, players)
+    gws = list(range(next_gw, min(next_gw + max(HORIZONS), last_gw + 1)))
+    lam = fixture_lambdas(fixtures, att, dfn, avg, set(gws))
+    team_games = {t["id"]: 0 for t in teams}
+    for fx in fixtures:
+        if fx.get("finished"):
+            team_games[fx["team_h"]] += 1; team_games[fx["team_a"]] += 1
+    proj = {}
+    for p in players:
+        r = player_rates(p, histories.get(p["id"]), team_games[p["team"]])
+        by_gw = {}
+        for i, gw in enumerate(gws):
+            rr = r
+            if i > 0 and r["avail_next"] < 1:   # injured players: assume gradual return
+                rr = dict(r, exp_min=r["exp_min"] / max(r["avail_next"], 0.25) * min(1, r["avail_next"] + 0.25 * i),
+                          p60=min(0.95, r["p60"] / max(r["avail_next"], 0.25) * min(1, r["avail_next"] + 0.25 * i)))
+            by_gw[gw] = sum(xpts_fixture(p["element_type"], rr, lf, la, att[p["team"]])
+                            for lf, la, _, _ in lam.get(p["team"], {}).get(gw, []))
+        proj[p["id"]] = by_gw
+    return proj, gws, lam
+
+
+# ---------------------------------------------------------------- optimiser
+def best_xi(squad, proj, gw, pos_of):
+    """Optimal XI for one GW (>=1/3/2/1, exactly 11). Returns (pts incl. captain, xi, captain)."""
+    pts = {pid: proj[pid].get(gw, 0.0) for pid in squad}
+    by = {1: [], 2: [], 3: [], 4: []}
+    for pid in squad:
+        by[pos_of[pid]].append(pid)
+    for k in by:
+        by[k].sort(key=lambda x: -pts[x])
+    xi = by[1][:1] + by[2][:3] + by[3][:2] + by[4][:1]
+    rest = by[2][3:] + by[3][2:] + by[4][1:]
+    rest.sort(key=lambda x: -pts[x])
+    xi += rest[:4]
+    bench = by[1][1:] + rest[4:]
+    cap = max(xi, key=lambda x: pts[x])
+    total = sum(pts[x] for x in xi) + pts[cap] + 0.1 * sum(pts[x] for x in bench)
+    return total, xi, cap
+
+
+def squad_value(squad, proj, gws, pos_of):
+    return sum(best_xi(squad, proj, gw, pos_of)[0] for gw in gws)
+
+
+def legal(squad, team_of):
+    counts = {}
+    for pid in squad:
+        counts[team_of[pid]] = counts.get(team_of[pid], 0) + 1
+        if counts[team_of[pid]] > 3:
+            return False
+    return True
+
+
+def optimise(squad, bank, players_by_id, proj, gws, n_cands=30):
+    pos_of = {pid: p["element_type"] for pid, p in players_by_id.items()}
+    team_of = {pid: p["team"] for pid, p in players_by_id.items()}
+    cost = {pid: p["now_cost"] for pid, p in players_by_id.items()}
+    base = squad_value(squad, proj, gws, pos_of)
+    horizon_pts = {pid: sum(proj[pid].get(g, 0) for g in gws) for pid in proj}
+
+    # candidate pool: best players per position by projected points
+    pool = {}
+    for pos in (1, 2, 3, 4):
+        ids = [pid for pid in players_by_id if pos_of[pid] == pos and pid not in squad]
+        ids.sort(key=lambda x: -horizon_pts[x])
+        pool[pos] = ids[:n_cands]
+
+    singles = []
+    sset = set(squad)
+    for out in squad:
+        for inn in pool[pos_of[out]]:
+            if cost[inn] > bank + cost[out]:
+                continue
+            new = [inn if x == out else x for x in squad]
+            if not legal(new, team_of):
+                continue
+            gain = squad_value(new, proj, gws, pos_of) - base
+            singles.append((gain, out, inn))
+    singles.sort(reverse=True)
+
+    doubles = []
+    top = singles[:120]
+    for (g1, o1, i1), (g2, o2, i2) in combinations(top, 2):
+        if o1 == o2 or i1 == i2:
+            continue
+        if cost[i1] + cost[i2] > bank + cost[o1] + cost[o2]:
+            continue
+        new = [i1 if x == o1 else i2 if x == o2 else x for x in squad]
+        if not legal(new, team_of):
+            continue
+        gain = squad_value(new, proj, gws, pos_of) - base
+        doubles.append((gain, (o1, o2), (i1, i2)))
+    doubles.sort(reverse=True)
+    return base, singles, doubles
+
+
+# ------------------------------------------------------------ free transfers
+def estimate_free_transfers(history):
+    if not history:
+        return 1
+    chips = {c["event"]: c["name"] for c in history.get("chips", [])}
+    ft = None
+    for row in history.get("current", []):
+        gw = row["event"]
+        if ft is None:          # first gameweek played: no transfers used
+            ft = 1
+            continue
+        chip = chips.get(gw)
+        if chip in ("wildcard", "freehit"):
+            ft = min(5, ft + 1) if gw > 1 else ft
+            continue
+        used = row.get("event_transfers", 0)
+        ft = min(5, max(0, ft - used) + 1)
+    return ft or 1
+
+
+# ------------------------------------------------------------------ message
+def esc(s: str) -> str:
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def build_message(ctx) -> str:
+    P = ctx["players"]
+    T = ctx["teams"]
+    name = lambda pid: esc(P[pid]["web_name"])
+    price = lambda pid: f"£{P[pid]['now_cost'] / 10:.1f}m"
+    tag = lambda pid: f"{name(pid)} ({T[P[pid]['team']]['short_name']}, {price(pid)})"
+    gw = ctx["next_gw"]
+    ft = ctx["ft"]
+    lines = [f"⚽ <b>FPL GW{gw} TRANSFER PLAN</b>",
+             f"🗓 Deadline: <b>{ctx['deadline_local']}</b> (SGT)",
+             f"💰 Bank £{ctx['bank'] / 10:.1f}m · 🔄 Free transfers: <b>{ft}</b>{' (estimated)' if ctx['ft_est'] else ''}",
+             ""]
+
+    for H in HORIZONS:
+        res = ctx["results"][H]
+        singles, doubles = res["singles"], res["doubles"]
+        lines.append(f"<b>📈 Next {H} GWs</b>  (your squad: {res['base']:.1f} xPts)")
+        options = []
+        if singles:
+            g, o, i = singles[0]
+            options.append((g - max(0, 1 - ft) * HIT, 1, [(o, i)], g))
+        if doubles:
+            g, os_, is_ = doubles[0]
+            options.append((g - max(0, 2 - ft) * HIT, 2, list(zip(os_, is_)), g))
+        best = max(options, key=lambda x: x[0]) if options else None
+        if not best or best[0] < 0.8:
+            lines.append("🛑 <b>Best move: ROLL the transfer</b> – nothing gains enough.")
+            if singles:
+                g, o, i = singles[0]
+                lines.append(f"   Closest: {name(o)} ➜ {tag(i)}  +{g:.1f}")
+        else:
+            net, n, moves, gross = best
+            hit_txt = f"  (−{max(0, n - ft) * HIT} hit)" if n > ft else ""
+            lines.append(f"✅ <b>Best move: {n} transfer{'s' if n > 1 else ''}</b>  +{net:.1f} xPts net{hit_txt}")
+            for o, i in moves:
+                lines.append(f"   ❌ {name(o)} ➜ ✅ {tag(i)}")
+        # runner-up single transfers
+        alts, seen = [], set()
+        for g, o, i in singles[1:]:
+            if (o, i) in seen or (best and best[1] == 1 and (o, i) == tuple(best[2][0])):
+                continue
+            seen.add((o, i))
+            alts.append(f"   • {name(o)} ➜ {tag(i)}  +{g:.1f}")
+            if len(alts) == 3:
+                break
+        if alts:
+            lines.append("<i>Other good single moves:</i>")
+            lines += alts
+        lines.append("")
+
+    # captain + XI for next GW using the 3-GW recommended squad
+    sq = ctx["final_squad"]
+    proj = ctx["proj"]
+    _, xi, cap = best_xi(sq, proj, gw, {p: P[p]["element_type"] for p in sq})
+    xi_sorted = sorted(xi, key=lambda x: -proj[x].get(gw, 0))
+    vice = xi_sorted[1] if xi_sorted[0] == cap else xi_sorted[0]
+    lines.append(f"👑 <b>Captain GW{gw}:</b> {name(cap)} ({proj[cap].get(gw, 0):.1f} xPts)")
+    lines.append(f"🥈 <b>Vice:</b> {name(vice)} ({proj[vice].get(gw, 0):.1f})")
+    lines.append("")
+    lines.append(f"🧩 <b>Best XI GW{gw}</b> (after the 3-GW move)")
+    for pos in (1, 2, 3, 4):
+        grp = [x for x in xi_sorted if P[x]["element_type"] == pos]
+        grp.sort(key=lambda x: -proj[x].get(gw, 0))
+        lines.append(f"{POS[pos]}: " + ", ".join(f"{name(x)} {proj[x].get(gw, 0):.1f}" for x in grp))
+    bench = [x for x in sq if x not in xi]
+    gk_b = [x for x in bench if P[x]["element_type"] == 1]
+    out_b = sorted([x for x in bench if P[x]["element_type"] != 1], key=lambda x: -proj[x].get(gw, 0))
+    lines.append("🪑 Bench: " + ", ".join(f"{name(x)}" for x in gk_b + out_b))
+
+    flagged = [x for x in sq if P[x].get("chance_of_playing_next_round") not in (None, 100)]
+    if flagged:
+        lines.append("")
+        lines.append("🚑 <b>Injury flags:</b> " + ", ".join(
+            f"{name(x)} {P[x].get('chance_of_playing_next_round')}%" for x in flagged))
+    lines += ["", "<i>xPts = DuckTrader model using FPL API xG/xA, minutes and fixtures. "
+              "Prices use current cost; your real sell price may be a little lower.</i>"]
+    return "\n".join(lines)
+
+
+def send_telegram(text):
+    token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    chat = os.environ.get("TELEGRAM_CHAT_ID")
+    if os.environ.get("DRY_RUN") == "1" or not token or not chat:
+        print(text)
+        return
+    r = requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                      json={"chat_id": chat, "text": text, "parse_mode": "HTML",
+                            "disable_web_page_preview": True}, timeout=30)
+    if not r.ok:
+        print(r.text, file=sys.stderr)
+        r.raise_for_status()
+
+
+# --------------------------------------------------------------------- main
+def main():
+    team_id = int(os.environ.get("FPL_TEAM_ID", "733983"))
+    force = os.environ.get("FORCE") == "1"
+    api = Fpl(os.environ.get("FPL_DATA_DIR"))
+
+    boot = api.get("bootstrap-static/")
+    events = boot["events"]
+    nxt = next((e for e in events if e.get("is_next")), None)
+    if not nxt:
+        print("Season over – no next gameweek.")
+        return
+    next_gw = nxt["id"]
+    deadline = datetime.fromisoformat(nxt["deadline_time"].replace("Z", "+00:00"))
+    now = datetime.fromisoformat(os.environ["NOW"]) if os.environ.get("NOW") else datetime.now(timezone.utc)
+    hours = (deadline - now).total_seconds() / 3600
+
+    state = json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {}
+    if not force:
+        if state.get("last_sent_gw") == next_gw:
+            print(f"GW{next_gw} already sent.")
+            return
+        if not (SEND_WINDOW_H[0] <= hours <= SEND_WINDOW_H[1]):
+            print(f"GW{next_gw} deadline in {hours:.1f}h – not in send window.")
+            return
+
+    fixtures = api.get("fixtures/")
+    players = boot["elements"]
+    P = {p["id"]: p for p in players}
+    T = {t["id"]: t for t in boot["teams"]}
+
+    entry = api.get(f"entry/{team_id}/")
+    hist = api.get(f"entry/{team_id}/history/")
+    cur_gw = next((e["id"] for e in events if e.get("is_current")), next_gw - 1)
+    picks = api.get(f"entry/{team_id}/event/{cur_gw}/picks/")
+    if picks and picks.get("active_chip") == "freehit":   # squad reverts after a free hit
+        picks = api.get(f"entry/{team_id}/event/{cur_gw - 1}/picks/") or picks
+    squad = [pk["element"] for pk in picks["picks"]]
+    bank = (picks.get("entry_history") or {}).get("bank", entry.get("last_deadline_bank", 0))
+
+    ft_override = os.environ.get("FREE_TRANSFERS")
+    ft = int(ft_override) if ft_override else estimate_free_transfers(hist)
+
+    # recent-form histories: squad + strongest candidates by season xGI / points
+    rough = sorted(players, key=lambda p: -(f(p.get("expected_goal_involvements")) + 0.15 * f(p.get("total_points"))))
+    want = set(squad) | {p["id"] for p in rough[:160]}
+    for pos in (1, 2):
+        want |= {p["id"] for p in sorted((p for p in players if p["element_type"] == pos),
+                                          key=lambda p: -f(p.get("total_points")))[:30]}
+    histories = {}
+    for pid in want:
+        s = api.get(f"element-summary/{pid}/")
+        if s:
+            histories[pid] = s.get("history", [])
+        if not api.data_dir:
+            time.sleep(0.15)
+
+    last_gw = max(e["id"] for e in events)
+    proj, gws, _ = project(players, boot["teams"], fixtures, histories, next_gw, last_gw)
+
+    results = {}
+    for H in HORIZONS:
+        g = gws[:H]
+        base, singles, doubles = optimise(squad, bank, P, proj, g)
+        results[H] = {"base": base, "singles": singles, "doubles": doubles}
+
+    # squad after the recommended 3-GW move (for captain / XI)
+    final_squad = list(squad)
+    r3 = results[3]
+    opts = []
+    if r3["singles"]:
+        g, o, i = r3["singles"][0]
+        opts.append((g - max(0, 1 - ft) * HIT, [(o, i)]))
+    if r3["doubles"]:
+        g, os_, is_ = r3["doubles"][0]
+        opts.append((g - max(0, 2 - ft) * HIT, list(zip(os_, is_))))
+    if opts:
+        net, moves = max(opts, key=lambda x: x[0])
+        if net >= 0.8:
+            for o, i in moves:
+                final_squad = [i if x == o else x for x in final_squad]
+
+    sgt = deadline.astimezone(timezone.utc).timestamp() + 8 * 3600
+    deadline_local = datetime.fromtimestamp(sgt, tz=timezone.utc).strftime("%a %d %b, %H:%M")
+    msg = build_message({
+        "players": P, "teams": T, "next_gw": next_gw, "ft": ft, "ft_est": not ft_override,
+        "bank": bank, "results": results, "final_squad": final_squad, "proj": proj,
+        "deadline_local": deadline_local,
+    })
+    send_telegram(msg)
+
+    # keep a copy of the data and the projections in the repo
+    if not api.data_dir:
+        day = now.strftime("%Y-%m-%d")
+        folder = ROOT / "data" / f"GW{next_gw:02d}_{day}"
+        api.save(folder, ("bootstrap-static", "fixtures", "entry_"))
+        (folder / "projections.json").write_text(json.dumps(
+            {str(pid): {str(g): round(v, 2) for g, v in by.items()} for pid, by in proj.items()},
+            separators=(",", ":")))
+        (folder / "message.txt").write_text(msg)
+    if not force:   # manual test runs don't stop the scheduled send
+        state.update({"last_sent_gw": next_gw, "last_sent_at": now.isoformat()})
+        STATE_FILE.write_text(json.dumps(state, indent=2))
+
+
+if __name__ == "__main__":
+    main()
