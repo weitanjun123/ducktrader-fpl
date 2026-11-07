@@ -38,6 +38,8 @@ HORIZONS = (3, 5)
 HIT = 4
 SEND_WINDOW_H = (18, 42)   # send when the deadline is this many hours away
 RECENT_GWS = 6
+ACTUAL_W_PLAYER = 0.5   # share of real goals/assists vs xG/xA in player rates
+ACTUAL_W_TEAM = 0.65    # share of real goals scored/conceded vs xG/xGC in team ratings
 HEADERS = {"User-Agent": "ducktrader-fpl-bot"}
 
 
@@ -101,12 +103,13 @@ def team_ratings(teams, fixtures, players):
             xgc[p["team"]] += f(p.get("expected_goals_conceded"))
     tot_games = max(1, sum(gp.values()))
     league_avg = max(0.8, (sum(gf.values()) + sum(xg.values())) / 2 / tot_games)
-    k = 5  # games of shrinkage toward average
+    k = 3  # games of shrinkage toward average
+    wa, wx = ACTUAL_W_TEAM, 1 - ACTUAL_W_TEAM
     att, dfn = {}, {}
     for tid in gp:
         n = gp[tid]
-        f_for = (0.5 * gf[tid] + 0.5 * xg[tid] + k * league_avg) / (n + k)
-        f_ag = (0.5 * ga[tid] + 0.5 * xgc[tid] + k * league_avg) / (n + k)
+        f_for = (wa * gf[tid] + wx * xg[tid] + k * league_avg) / (n + k)
+        f_ag = (wa * ga[tid] + wx * xgc[tid] + k * league_avg) / (n + k)
         att[tid] = f_for / league_avg
         dfn[tid] = f_ag / league_avg      # >1 = leaky defence
     return att, dfn, league_avg
@@ -146,8 +149,11 @@ def player_rates(p, hist, team_games):
     prior = {1: (0.0, 0.03), 2: (0.04, 0.06), 3: (0.15, 0.13), 4: (0.33, 0.10)}[pos]
     k = 3.0  # 270 minutes of shrinkage
     n90 = mins / 90
-    xg90 = (f(p.get("expected_goals")) + prior[0] * k) / (n90 + k)
-    xa90 = (f(p.get("expected_assists")) + prior[1] * k) / (n90 + k)
+    w = ACTUAL_W_PLAYER
+    mix_g = lambda d, xg_key="expected_goals", g_key="goals_scored": (1 - w) * f(d.get(xg_key)) + w * f(d.get(g_key))
+    mix_a = lambda d: (1 - w) * f(d.get("expected_assists")) + w * f(d.get("assists"))
+    xg90 = (mix_g(p) + prior[0] * k) / (n90 + k)
+    xa90 = (mix_a(p) + prior[1] * k) / (n90 + k)
 
     # recent form from element-summary history
     rec_min = rec_xg = rec_xa = 0.0
@@ -157,8 +163,8 @@ def player_rates(p, hist, team_games):
         rec_games = len({h["round"] for h in last})
         for h in last:
             rec_min += f(h.get("minutes"))
-            rec_xg += f(h.get("expected_goals"))
-            rec_xa += f(h.get("expected_assists"))
+            rec_xg += mix_g(h)
+            rec_xa += mix_a(h)
         if rec_min >= 180:
             r90 = rec_min / 90
             xg90 = 0.55 * xg90 + 0.45 * (rec_xg + prior[0] * k) / (r90 + k)
