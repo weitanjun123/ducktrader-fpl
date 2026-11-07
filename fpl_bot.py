@@ -38,8 +38,25 @@ HORIZONS = (3, 5)
 HIT = 4
 SEND_WINDOW_H = (18, 42)   # send when the deadline is this many hours away
 RECENT_GWS = 6
-ACTUAL_W_PLAYER = 0.5   # share of real goals/assists vs xG/xA in player rates
-ACTUAL_W_TEAM = 0.65    # share of real goals scored/conceded vs xG/xGC in team ratings
+CALIBRATION_FILE = ROOT / "calibration.json"
+DEFAULT_PARAMS = {
+    "actual_w_player": 0.5,   # share of real goals/assists vs xG/xA in player rates
+    "actual_w_team": 0.65,    # share of real goals scored/conceded vs xG/xGC in team ratings
+    "team_shrink_games": 3,   # games of pull toward league average for team ratings
+    "recent_w": 0.45,         # weight of the last 6 GWs vs the whole season
+    "home_adv": 1.12,         # home team goals multiplier (away gets 2 - home_adv - 0.02)
+    "pos_mult": {"1": 1.0, "2": 1.0, "3": 1.0, "4": 1.0},  # per-position correction
+}
+
+
+def load_params():
+    p = json.loads(json.dumps(DEFAULT_PARAMS))
+    if CALIBRATION_FILE.exists():
+        p.update(json.loads(CALIBRATION_FILE.read_text()).get("params", {}))
+    return p
+
+
+PARAMS = load_params()
 HEADERS = {"User-Agent": "ducktrader-fpl-bot"}
 
 
@@ -103,8 +120,8 @@ def team_ratings(teams, fixtures, players):
             xgc[p["team"]] += f(p.get("expected_goals_conceded"))
     tot_games = max(1, sum(gp.values()))
     league_avg = max(0.8, (sum(gf.values()) + sum(xg.values())) / 2 / tot_games)
-    k = 3  # games of shrinkage toward average
-    wa, wx = ACTUAL_W_TEAM, 1 - ACTUAL_W_TEAM
+    k = PARAMS["team_shrink_games"]
+    wa, wx = PARAMS["actual_w_team"], 1 - PARAMS["actual_w_team"]
     att, dfn = {}, {}
     for tid in gp:
         n = gp[tid]
@@ -123,8 +140,8 @@ def fixture_lambdas(fixtures, att, dfn, avg, gws):
         if gw not in gws or fx.get("finished"):
             continue
         h, a = fx["team_h"], fx["team_a"]
-        lh = avg * att[h] * dfn[a] * 1.12
-        la = avg * att[a] * dfn[h] * 0.90
+        lh = avg * att[h] * dfn[a] * PARAMS["home_adv"]
+        la = avg * att[a] * dfn[h] * (2 - PARAMS["home_adv"] - 0.02)
         out.setdefault(h, {}).setdefault(gw, []).append((lh, la, a, True))
         out.setdefault(a, {}).setdefault(gw, []).append((la, lh, h, False))
     return out
@@ -149,7 +166,7 @@ def player_rates(p, hist, team_games):
     prior = {1: (0.0, 0.03), 2: (0.04, 0.06), 3: (0.15, 0.13), 4: (0.33, 0.10)}[pos]
     k = 3.0  # 270 minutes of shrinkage
     n90 = mins / 90
-    w = ACTUAL_W_PLAYER
+    w = PARAMS["actual_w_player"]
     mix_g = lambda d, xg_key="expected_goals", g_key="goals_scored": (1 - w) * f(d.get(xg_key)) + w * f(d.get(g_key))
     mix_a = lambda d: (1 - w) * f(d.get("expected_assists")) + w * f(d.get("assists"))
     xg90 = (mix_g(p) + prior[0] * k) / (n90 + k)
@@ -167,8 +184,9 @@ def player_rates(p, hist, team_games):
             rec_xa += mix_a(h)
         if rec_min >= 180:
             r90 = rec_min / 90
-            xg90 = 0.55 * xg90 + 0.45 * (rec_xg + prior[0] * k) / (r90 + k)
-            xa90 = 0.55 * xa90 + 0.45 * (rec_xa + prior[1] * k) / (r90 + k)
+            rw = PARAMS["recent_w"]
+            xg90 = (1 - rw) * xg90 + rw * (rec_xg + prior[0] * k) / (r90 + k)
+            xa90 = (1 - rw) * xa90 + rw * (rec_xa + prior[1] * k) / (r90 + k)
 
     # minutes: share of team games started, leaning on recent games
     season_start_rate = starts / team_games if team_games else 0.5
@@ -218,7 +236,7 @@ def xpts_fixture(pos, r, lam_for, lam_ag, team_att):
         pts += 2 * poisson_ge(r["dc90"] * m, thr) * min(1, r["p60"] / 0.8 if r["p60"] else 0)
     pts += r["bonus90"] * m * (0.7 + 0.3 * scale)
     pts -= r["yc90"] * m
-    return max(0.0, pts)
+    return max(0.0, pts) * PARAMS["pos_mult"].get(str(pos), 1.0)
 
 
 def project(players, teams, fixtures, histories, next_gw, last_gw):
@@ -367,6 +385,36 @@ def top_moves(res, ft, n=5):
     return out
 
 
+def model_check_lines():
+    f_sc = ROOT / "scorecard.json"
+    if not f_sc.exists():
+        return []
+    sc = json.loads(f_sc.read_text())
+    cur = sc["current"]
+    out = ["", f"📊 <b>Model check</b> (GW{sc['gws'][0]}–{sc['gws'][-1]}, {cur['n']} player-games)",
+           f"Avg miss: <b>{cur['mae']:.2f} pts</b> per player · "
+           + ("guesses a bit high" if cur["bias"] > 0.15 else "guesses a bit low" if cur["bias"] < -0.15 else "no overall lean")
+           + f" ({cur['bias']:+.2f})",
+           f"Its top-30 picks scored {cur['top30_avg_actual']:.1f} pts on average"]
+    worst = max(cur["by_pos"].items(), key=lambda kv: abs(kv[1]["proj_avg"] - kv[1]["actual_avg"]))
+    if abs(worst[1]["proj_avg"] - worst[1]["actual_avg"]) > 0.2:
+        out.append(f"Biggest gap: {worst[0]} – predicted {worst[1]['proj_avg']:.1f}, got {worst[1]['actual_avg']:.1f}")
+    for r in sc.get("real_sends", [])[-1:]:
+        if "team_pred" in r:
+            out.append(f"Your GW{r['gw']} team: predicted {r['team_pred']:.0f}, scored {r['team_actual']:.0f}")
+        if "top_move_gain_actual" in r:
+            g = r["top_move_gain_actual"]
+            out.append(f"My top transfer GW{r['gw']}: {'✅' if g > 0 else '❌'} {g:+.0f} pts vs keeping")
+    f_pr = ROOT / "proposal.json"
+    if f_pr.exists():
+        pr = json.loads(f_pr.read_text())
+        gain = (pr["mae_before"] - pr["mae_after"]) / pr["mae_before"]
+        out.append(f"💡 <b>Suggested tweak</b> ({gain:.0%} smaller misses):")
+        out += [f"   • {esc(c)}" for c in pr["changes"]]
+        out.append("Not applied. To approve: GitHub → Actions → FPL transfer plan → Run workflow → tick “apply_proposal”.")
+    return out
+
+
 def build_message(ctx) -> str:
     P = ctx["players"]
     T = ctx["teams"]
@@ -424,6 +472,7 @@ def build_message(ctx) -> str:
         lines.append("")
         lines.append("🚑 <b>Injury flags:</b> " + ", ".join(
             f"{name(x)} {P[x].get('chance_of_playing_next_round')}%" for x in flagged))
+    lines += model_check_lines()
     lines += ["", "<i>xPts = DuckTrader model using FPL API xG/xA, minutes and fixtures. "
               "Prices use current cost; your real sell price may be a little lower.</i>"]
     return "\n".join(lines)
@@ -546,6 +595,10 @@ def main():
             {str(pid): {str(g): round(v, 2) for g, v in by.items()} for pid, by in proj.items()},
             separators=(",", ":")))
         (folder / "message.txt").write_text(msg)
+        (folder / "recs.json").write_text(json.dumps({
+            "squad": squad, "free_transfers": ft, "params": PARAMS,
+            **{f"top_moves_{H}gw": [{"net": round(net, 2), "moves": moves}
+                                     for net, moves, _ in top_moves(results[H], ft, 5)] for H in HORIZONS}}))
     if not force:   # manual test runs don't stop the scheduled send
         state.update({"last_sent_gw": next_gw, "last_sent_at": now.isoformat()})
         STATE_FILE.write_text(json.dumps(state, indent=2))

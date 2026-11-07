@@ -75,7 +75,15 @@ for t in teams:
             hist = []
             for gw in range(1, 11):
                 m = (90 if starter else random.choice([0, 0, 15, 30])) * (0 if chance == 0 and gw > 8 else 1)
-                hist.append({"round": gw, "minutes": m,
+                gs = sum(1 for _ in range(3) if random.random() < xg90 * m / 90 / 3)
+                ast = sum(1 for _ in range(3) if random.random() < xa90 * m / 90 / 3)
+                pts = (0 if m == 0 else (2 if m >= 60 else 1)) + gs * {1: 6, 2: 6, 3: 5, 4: 4}[pos] + ast * 3 \
+                    + (random.random() < 0.3 * s / 1.6) * (m >= 60) * {1: 4, 2: 4, 3: 1, 4: 0}[pos]
+                hist.append({"round": gw, "minutes": m, "starts": int(m >= 60), "value": price,
+                             "goals_scored": gs, "assists": ast, "total_points": pts,
+                             "bonus": int(random.random() < 0.1 * q) * 2, "saves": 3 * (pos == 1) * (m > 0),
+                             "yellow_cards": 0, "defensive_contribution": {1: 2, 2: 9, 3: 7, 4: 3}[pos] * (m > 0),
+                             "expected_goals_conceded": f"{1.3 / s * m / 90:.2f}",
                              "expected_goals": f"{xg90 * m / 90:.2f}",
                              "expected_assists": f"{xa90 * m / 90:.2f}"})
             (out / f"element-summary_{pid}.json").write_text(json.dumps({"history": hist}))
