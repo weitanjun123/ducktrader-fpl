@@ -58,7 +58,6 @@ class Fpl:
                 if r.status_code == 404:
                     return None
                 r.raise_for_status()
-    print("Telegram DM sent.")
                 data = r.json()
                 self.raw[key] = data
                 return data
@@ -430,6 +429,7 @@ def send_telegram(text):
     if not r.ok:
         print(r.text, file=sys.stderr)
         r.raise_for_status()
+    print("Telegram DM sent.")
 
 
 # --------------------------------------------------------------------- main
