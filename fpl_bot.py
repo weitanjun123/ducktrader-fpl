@@ -341,6 +341,26 @@ def esc(s: str) -> str:
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
+def top_moves(res, ft, n=5):
+    """All 1- and 2-transfer options ranked by net xPts (after hits)."""
+    opts = []
+    for g, o, i in res["singles"]:
+        opts.append((g - max(0, 1 - ft) * HIT, [(o, i)], g))
+    for g, os_, is_ in res["doubles"]:
+        opts.append((g - max(0, 2 - ft) * HIT, list(zip(os_, is_)), g))
+    opts.sort(key=lambda x: -x[0])
+    out, seen = [], set()
+    for net, moves, g in opts:
+        key = frozenset(moves)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append((net, moves, g))
+        if len(out) == n:
+            break
+    return out
+
+
 def build_message(ctx) -> str:
     P = ctx["players"]
     T = ctx["teams"]
@@ -354,41 +374,24 @@ def build_message(ctx) -> str:
              f"💰 Bank £{ctx['bank'] / 10:.1f}m · 🔄 Free transfers: <b>{ft}</b>{' (estimated)' if ctx['ft_est'] else ''}",
              ""]
 
+    medals = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"]
     for H in HORIZONS:
         res = ctx["results"][H]
-        singles, doubles = res["singles"], res["doubles"]
-        lines.append(f"<b>📈 Next {H} GWs</b>  (your squad: {res['base']:.1f} xPts)")
-        options = []
-        if singles:
-            g, o, i = singles[0]
-            options.append((g - max(0, 1 - ft) * HIT, 1, [(o, i)], g))
-        if doubles:
-            g, os_, is_ = doubles[0]
-            options.append((g - max(0, 2 - ft) * HIT, 2, list(zip(os_, is_)), g))
-        best = max(options, key=lambda x: x[0]) if options else None
-        if not best or best[0] < 0.8:
-            lines.append("🛑 <b>Best move: ROLL the transfer</b> – nothing gains enough.")
-            if singles:
-                g, o, i = singles[0]
-                lines.append(f"   Closest: {name(o)} ➜ {tag(i)}  +{g:.1f}")
-        else:
-            net, n, moves, gross = best
-            hit_txt = f"  (−{max(0, n - ft) * HIT} hit)" if n > ft else ""
-            lines.append(f"✅ <b>Best move: {n} transfer{'s' if n > 1 else ''}</b>  +{net:.1f} xPts net{hit_txt}")
-            for o, i in moves:
-                lines.append(f"   ❌ {name(o)} ➜ ✅ {tag(i)}")
-        # runner-up single transfers
-        alts, seen = [], set()
-        for g, o, i in singles[1:]:
-            if (o, i) in seen or (best and best[1] == 1 and (o, i) == tuple(best[2][0])):
-                continue
-            seen.add((o, i))
-            alts.append(f"   • {name(o)} ➜ {tag(i)}  +{g:.1f}")
-            if len(alts) == 3:
-                break
-        if alts:
-            lines.append("<i>Other good single moves:</i>")
-            lines += alts
+        lines.append(f"<b>📈 TOP 5 · next {H} GWs</b>  (your squad: {res['base']:.1f} xPts)")
+        ranked = top_moves(res, ft, 5)
+        if not ranked or ranked[0][0] < 0.8:
+            lines.append("🛑 Best: <b>ROLL the transfer</b> – nothing gains enough.")
+        for k, (net, moves, gross) in enumerate(ranked):
+            n = len(moves)
+            hit = max(0, n - ft) * HIT
+            head = f"{medals[k]} <b>+{net:.1f}</b> net" + (f" (+{gross:.1f} − {hit} hit)" if hit else "")
+            if n == 1:
+                o, i = moves[0]
+                lines.append(f"{head}: {name(o)} ➜ {tag(i)}")
+            else:
+                lines.append(f"{head}, 2 moves:")
+                for o, i in moves:
+                    lines.append(f"      {name(o)} ➜ {tag(i)}")
         lines.append("")
 
     # captain + XI for next GW using the 3-GW recommended squad
@@ -511,15 +514,9 @@ def main():
     # squad after the recommended 3-GW move (for captain / XI)
     final_squad = list(squad)
     r3 = results[3]
-    opts = []
-    if r3["singles"]:
-        g, o, i = r3["singles"][0]
-        opts.append((g - max(0, 1 - ft) * HIT, [(o, i)]))
-    if r3["doubles"]:
-        g, os_, is_ = r3["doubles"][0]
-        opts.append((g - max(0, 2 - ft) * HIT, list(zip(os_, is_))))
-    if opts:
-        net, moves = max(opts, key=lambda x: x[0])
+    best = top_moves(r3, ft, 1)
+    if best:
+        net, moves, _ = best[0]
         if net >= 0.8:
             for o, i in moves:
                 final_squad = [i if x == o else x for x in final_squad]
