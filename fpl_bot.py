@@ -58,6 +58,7 @@ class Fpl:
                 if r.status_code == 404:
                     return None
                 r.raise_for_status()
+    print("Telegram DM sent.")
                 data = r.json()
                 self.raw[key] = data
                 return data
@@ -520,6 +521,7 @@ def main():
         "bank": bank, "results": results, "final_squad": final_squad, "proj": proj,
         "deadline_local": deadline_local,
     })
+    print(f"GW{next_gw} plan built (deadline {deadline_local} SGT, {hours:.1f}h away).")
     send_telegram(msg)
 
     # keep a copy of the data and the projections in the repo

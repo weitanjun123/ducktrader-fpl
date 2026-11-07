@@ -45,5 +45,7 @@ jobs:
         run: |
           git config user.name "ducktrader-fpl-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add -A data state.json 2>/dev/null || true
+          [ -d data ] && git add -A data
+          [ -f state.json ] && git add state.json
+          true
           git diff --cached --quiet || (git commit -m "FPL data $(date -u +%F)" && git push)
