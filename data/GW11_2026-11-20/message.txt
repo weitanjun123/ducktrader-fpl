@@ -1,0 +1,52 @@
+⚽ <b>FPL GW11 TRANSFER PLAN</b>
+🗓 Deadline: <b>Sat 21 Nov, 19:00</b> (SGT)
+💰 Bank £2.8m · 🔄 Free transfers: <b>1</b> (estimated)
+
+<b>📈 TOP 5 · next 3 GWs</b>  (your squad: 203.3 xPts)
+🥇 <b>+4.8</b> net: Thomas ➜ Vuskovic (BHA, £5.3m)
+🥈 <b>+4.6</b> net: Thomas ➜ De Cuyper (BHA, £5.5m)
+🥉 <b>+4.6</b> net: Gvardiol ➜ Vuskovic (BHA, £5.3m)
+4️⃣ <b>+4.5</b> net: Gvardiol ➜ De Cuyper (BHA, £5.5m)
+5️⃣ <b>+4.1</b> net (+8.1 − 4 hit), 2 moves:
+      Thomas ➜ Vuskovic (BHA, £5.3m)
+      Gvardiol ➜ De Cuyper (BHA, £5.5m)
+
+<b>📈 TOP 5 · next 5 GWs</b>  (your squad: 343.4 xPts)
+🥇 <b>+8.8</b> net (+12.8 − 4 hit), 2 moves:
+      Gvardiol ➜ Vuskovic (BHA, £5.3m)
+      Thomas ➜ De Cuyper (BHA, £5.5m)
+🥈 <b>+8.8</b> net (+12.8 − 4 hit), 2 moves:
+      Thomas ➜ Vuskovic (BHA, £5.3m)
+      Gvardiol ➜ De Cuyper (BHA, £5.5m)
+🥉 <b>+8.7</b> net (+12.7 − 4 hit), 2 moves:
+      Thomas ➜ Vuskovic (BHA, £5.3m)
+      Dubravka ➜ Trafford (LEE, £5.0m)
+4️⃣ <b>+8.4</b> net (+12.4 − 4 hit), 2 moves:
+      Gvardiol ➜ Vuskovic (BHA, £5.3m)
+      Dubravka ➜ Trafford (LEE, £5.0m)
+5️⃣ <b>+8.3</b> net (+12.3 − 4 hit), 2 moves:
+      Thomas ➜ De Cuyper (BHA, £5.5m)
+      Dubravka ➜ Trafford (LEE, £5.0m)
+
+👑 <b>Captain GW11:</b> N.Jackson (7.3 xPts)
+🥈 <b>Vice:</b> Haaland (7.2)
+
+🧩 <b>Best XI GW11</b> (after the 3-GW move)
+GKP: Raya 4.4
+DEF: Van Hecke 6.5, Konsa 5.4, Vuskovic 5.3, Calafiori 4.5
+MID: Groß 5.4, Rogers 4.6, Palmer 4.5
+FWD: N.Jackson 7.3, Haaland 7.2, Barry 5.6
+🪑 Bench: Dubravka, Barnes, Manzambi, Gvardiol
+
+🚑 <b>Team news</b> (FPL)
+• Gvardiol (your): Unspecified injury - 75% chance of playing
+• Manzambi (your): Calf injury - 75% chance of playing
+• Thomas (your): Calf injury - 75% chance of playing
+<i>no API-Football key – midweek games not checked</i>
+
+📊 <b>Model check</b> (GW3–10, 2785 player-games)
+Avg miss: <b>2.17 pts</b> per player · guesses a bit low (-0.18)
+Its top-30 picks scored 4.5 pts on average · minutes off by 24′
+Biggest gap: DEF – predicted 2.4, got 2.7
+
+<i>xPts = DuckTrader model using FPL API xG/xA, minutes and fixtures. Prices use current cost; your real sell price may be a little lower.</i>
