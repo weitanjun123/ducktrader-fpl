@@ -1,0 +1,60 @@
+⚽ <b>FPL GW12 TRANSFER PLAN</b>
+🗓 Deadline: <b>Sat 28 Nov, 02:30</b> (SGT)
+💰 Bank £2.8m · 🔄 Free transfers: <b>2</b> (estimated)
+
+<b>📈 TOP 5 · next 3 GWs</b>  (your squad: 194.8 xPts)
+🥇 <b>+12.6</b> net, 2 moves:
+      Dubravka ➜ Trafford (LEE, £5.1m)
+      Gvardiol ➜ Muharemović (LEE, £5.1m)
+🥈 <b>+12.5</b> net, 2 moves:
+      Dubravka ➜ Trafford (LEE, £5.1m)
+      Gvardiol ➜ De Cuyper (BHA, £5.5m)
+🥉 <b>+12.5</b> net, 2 moves:
+      Dubravka ➜ Trafford (LEE, £5.1m)
+      Thomas ➜ Muharemović (LEE, £5.1m)
+4️⃣ <b>+12.5</b> net, 2 moves:
+      Dubravka ➜ Trafford (LEE, £5.1m)
+      Thomas ➜ De Cuyper (BHA, £5.5m)
+5️⃣ <b>+12.3</b> net, 2 moves:
+      Dubravka ➜ Trafford (LEE, £5.1m)
+      Gvardiol ➜ Hill (BOU, £5.7m)
+
+<b>📈 TOP 5 · next 5 GWs</b>  (your squad: 328.7 xPts)
+🥇 <b>+20.6</b> net, 2 moves:
+      Dubravka ➜ Trafford (LEE, £5.1m)
+      Thomas ➜ De Cuyper (BHA, £5.5m)
+🥈 <b>+20.5</b> net, 2 moves:
+      Dubravka ➜ Trafford (LEE, £5.1m)
+      Gvardiol ➜ De Cuyper (BHA, £5.5m)
+🥉 <b>+19.3</b> net, 2 moves:
+      Dubravka ➜ Trafford (LEE, £5.1m)
+      Thomas ➜ Vuskovic (BHA, £5.3m)
+4️⃣ <b>+19.3</b> net, 2 moves:
+      Dubravka ➜ Trafford (LEE, £5.1m)
+      Gvardiol ➜ Vuskovic (BHA, £5.3m)
+5️⃣ <b>+19.1</b> net, 2 moves:
+      Raya ➜ Trafford (LEE, £5.1m)
+      Thomas ➜ De Cuyper (BHA, £5.5m)
+
+👑 <b>Captain GW12:</b> Groß (6.7 xPts)
+🥈 <b>Vice:</b> N.Jackson (6.4)
+
+🧩 <b>Best XI GW12</b> (after the 3-GW move)
+GKP: Trafford 5.5
+DEF: Muharemović 5.8, Van Hecke 5.2, Konsa 4.9, Calafiori 4.2
+MID: Groß 6.7, Rogers 4.5, Manzambi 4.5
+FWD: N.Jackson 6.4, Barry 5.6, Haaland 4.9
+🪑 Bench: Raya, Palmer, Barnes, Thomas
+
+🚑 <b>Team news</b> (FPL)
+• Raya (your): Shoulder injury - 50% chance of playing
+<i>no API-Football key – midweek games not checked</i>
+
+📊 <b>Model check</b> (GW4–11, 2794 player-games)
+Avg miss: <b>2.19 pts</b> per player · guesses a bit low (-0.21)
+Its top-30 picks scored 4.4 pts on average · minutes off by 24′
+Biggest gap: FWD – predicted 2.5, got 2.8
+Your GW11 team: predicted 67, scored 29
+My top transfer GW11: ❌ -3 pts vs keeping
+
+<i>xPts = DuckTrader model using FPL API xG/xA, minutes and fixtures. Prices use current cost; your real sell price may be a little lower.</i>
