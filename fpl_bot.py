@@ -36,6 +36,8 @@ CS_PTS = {1: 4, 2: 4, 3: 1, 4: 0}
 DC_THRESHOLD = {1: None, 2: 10, 3: 12, 4: 12}   # 2025/26 defensive contribution rule
 HORIZONS = (3, 5)
 HIT = 4
+PREMIUM_COST = 90      # £9.0m+: flag if the model leaves him out of your best XI
+CLOSE_CAPTAIN = 1.0    # xPts gap under which both captain options are shown
 SEND_WINDOW_H = (16, 44)   # send when the deadline is this many hours away (bot wakes once a day)
 RECENT_GWS = 6
 CALIBRATION_FILE = ROOT / "calibration.json"
@@ -49,6 +51,7 @@ DEFAULT_PARAMS = {
     "midweek_full_mult": 0.92,  # minutes multiplier next GW after 75+ min in a cup/European game
 }
 LAST_EXP_MIN: dict[int, float] = {}   # expected minutes for the first projected GW (for the scorecard)
+LAST_HAUL: dict[int, float] = {}      # chance of 10+ pts as captain (5+ raw) in the first projected GW
 
 
 def load_params():
@@ -241,6 +244,65 @@ def xpts_fixture(pos, r, lam_for, lam_ag, team_att):
     return max(0.0, pts) * PARAMS["pos_mult"].get(str(pos), 1.0)
 
 
+def haul_chance(pos, r, fixtures_lams, team_att):
+    """Rough chance of a 5+ point return (= 10+ as captain): goal/assist, or clean sheet for GK/DEF."""
+    miss = 1.0
+    m = r["exp_min"] / 90
+    for lf, la, *_ in fixtures_lams:
+        if m <= 0:
+            continue
+        scale = lf / max(0.3, team_att)
+        mu = (r["xg90"] + r["xa90"]) * m * scale
+        no_ret = math.exp(-mu)
+        if pos in (1, 2):
+            no_ret *= 1 - math.exp(-la) * r["p60"]
+        miss *= no_ret
+    return 1 - miss
+
+
+def free_hit_squad(players, proj, gw, budget):
+    """Best one-week 15 for a Free Hit (MILP). Returns (squad, xi, captain) or None."""
+    try:
+        import numpy as np
+        from scipy.optimize import Bounds, LinearConstraint, milp
+    except ImportError:
+        return None
+    cand = [p for p in players if proj.get(p["id"], {}).get(gw, 0) > 0.5 or p["now_cost"] <= 45]
+    n = len(cand)
+    if n < 15:
+        return None
+    pts = np.array([proj.get(p["id"], {}).get(gw, 0.0) for p in cand])
+    cost = np.array([p["now_cost"] for p in cand], dtype=float)
+    pos = np.array([p["element_type"] for p in cand])
+    team = np.array([p["team"] for p in cand])
+    Z = np.zeros(n)
+    rows, lo, hi = [], [], []
+
+    def add(a, l, u):
+        rows.append(np.concatenate(a)); lo.append(l); hi.append(u)
+    add([cost, Z, Z], 0, budget)
+    for t, (sq, mn, mx) in {1: (2, 1, 1), 2: (5, 3, 5), 3: (5, 2, 5), 4: (3, 1, 3)}.items():
+        msk = (pos == t).astype(float)
+        add([msk, Z, Z], sq, sq); add([Z, msk, Z], mn, mx)
+    add([Z, np.ones(n), Z], 11, 11)
+    add([Z, Z, np.ones(n)], 1, 1)
+    for t in set(team.tolist()):
+        add([(team == t).astype(float), Z, Z], 0, 3)
+    eye = np.eye(n)
+    for i in range(n):
+        add([-eye[i], eye[i], Z], -1, 0)   # starter must be in squad
+        add([Z, -eye[i], eye[i]], -1, 0)   # captain must start
+    # tiny bench weight so the bench is cheap-but-useful, not empty money
+    obj = -np.concatenate([0.01 * pts - 0.001 * cost / 10, 0.99 * pts, pts])
+    res = milp(obj, constraints=LinearConstraint(np.array(rows), lo, hi),
+               integrality=np.ones(3 * n), bounds=Bounds(0, 1))
+    if not res.success:
+        return None
+    x, s, c = res.x[:n] > .5, res.x[n:2 * n] > .5, res.x[2 * n:] > .5
+    ids = lambda m: [cand[i]["id"] for i in range(n) if m[i]]
+    return ids(x), ids(s), ids(c)[0]
+
+
 def project(players, teams, fixtures, histories, next_gw, last_gw, midweek=None):
     att, dfn, avg = team_ratings(teams, fixtures, players)
     gws = list(range(next_gw, min(next_gw + max(HORIZONS), last_gw + 1)))
@@ -258,6 +320,9 @@ def project(players, teams, fixtures, histories, next_gw, last_gw, midweek=None)
             m = PARAMS.get("midweek_full_mult", 1.0)
             r0 = dict(r, exp_min=r["exp_min"] * m, p60=r["p60"] * m)
         LAST_EXP_MIN[p["id"]] = r0["exp_min"]
+        if gws:
+            LAST_HAUL[p["id"]] = haul_chance(p["element_type"], r0, lam.get(p["team"], {}).get(gws[0], []),
+                                             att[p["team"]])
         by_gw = {}
         for i, gw in enumerate(gws):
             rr = r0 if i == 0 else r
@@ -411,6 +476,10 @@ def model_check_lines():
     for r in sc.get("real_sends", [])[-1:]:
         if "team_pred" in r:
             out.append(f"Your GW{r['gw']} team: predicted {r['team_pred']:.0f}, scored {r['team_actual']:.0f}")
+        if "fh_suggested" in r:
+            d = r["fh_you"] - r["fh_suggested"]
+            out.append(f"Free Hit GW{r['gw']}: you {r['fh_you']:.0f} vs {r['fh_suggested_by']}'s pick "
+                       f"{r['fh_suggested']:.0f} ({'you win' if d > 0 else 'pick wins' if d < 0 else 'tie'} by {abs(d):.0f})")
         if "top_move_gain_actual" in r:
             g = r["top_move_gain_actual"]
             out.append(f"My top transfer GW{r['gw']}: {'✅' if g > 0 else '❌'} {g:+.0f} pts vs keeping")
@@ -421,6 +490,41 @@ def model_check_lines():
         out.append(f"💡 <b>Suggested tweak</b> ({gain:.0%} smaller misses):")
         out += [f"   • {esc(c)}" for c in pr["changes"]]
         out.append("Not applied. To approve: GitHub → Actions → FPL transfer plan → Run workflow → tick “apply_proposal”.")
+    return out
+
+
+def captain_call_lines(xi_sorted, proj, gw, name):
+    """When the top captain options are close, show them side by side with their haul chance."""
+    top = xi_sorted[:3]
+    if len(top) < 2:
+        return []
+    best = proj[top[0]].get(gw, 0)
+    close = [x for x in top if best - proj[x].get(gw, 0) <= CLOSE_CAPTAIN]
+    if len(close) < 2:
+        return []
+    out = [f"⚖️ <b>Close captain call</b> (within {CLOSE_CAPTAIN:.0f} xPt):"]
+    for x in close:
+        out.append(f"   • {name(x)} {proj[x].get(gw, 0):.1f} xPts · {LAST_HAUL.get(x, 0):.0%} chance of 10+ as captain")
+    out.append("   Your call – go with the fixture you trust more.")
+    return out
+
+
+def free_hit_lines(ctx, name, tag):
+    fh = ctx.get("free_hit")
+    if not fh:
+        return []
+    P, proj, gw = ctx["players"], ctx["proj"], ctx["next_gw"]
+    squad, xi, cap = fh
+    total = sum(proj[x].get(gw, 0) for x in xi) + proj[cap].get(gw, 0)
+    own = ctx.get("own_best", 0)
+    out = ["", f"🎯 <b>Free Hit squad GW{gw}</b>: {total:.1f} xPts vs your team {own:.1f} "
+               f"(<b>{total - own:+.1f}</b>)"]
+    for pos in (1, 2, 3, 4):
+        grp = sorted([x for x in xi if P[x]["element_type"] == pos], key=lambda x: -proj[x].get(gw, 0))
+        out.append(f"{POS[pos]}: " + ", ".join(f"{name(x)}{' (C)' if x == cap else ''} {proj[x].get(gw, 0):.1f}"
+                                            for x in grp))
+    out.append("🪑 Bench: " + ", ".join(name(x) for x in squad if x not in xi))
+    out.append("Worth playing only if the gain beats what this chip could earn in a later week.")
     return out
 
 
@@ -465,6 +569,13 @@ def build_message(ctx) -> str:
     vice = xi_sorted[1] if xi_sorted[0] == cap else xi_sorted[0]
     lines.append(f"👑 <b>Captain GW{gw}:</b> {name(cap)} ({proj[cap].get(gw, 0):.1f} xPts)")
     lines.append(f"🥈 <b>Vice:</b> {name(vice)} ({proj[vice].get(gw, 0):.1f})")
+    lines += captain_call_lines(xi_sorted, proj, gw, name)
+    # premium players the model ranks outside your best XI
+    ranked = sorted(sq, key=lambda x: -proj[x].get(gw, 0))
+    for x in sq:
+        if P[x]["now_cost"] >= PREMIUM_COST and x not in xi:
+            lines.append(f"💸 <b>{name(x)}</b> ({price(x)}) is only your #{ranked.index(x) + 1} player this GW "
+                         f"({proj[x].get(gw, 0):.1f} xPts) – bench him or sell")
     lines.append("")
     lines.append(f"🧩 <b>Best XI GW{gw}</b> (after the 3-GW move)")
     for pos in (1, 2, 3, 4):
@@ -475,6 +586,8 @@ def build_message(ctx) -> str:
     gk_b = [x for x in bench if P[x]["element_type"] == 1]
     out_b = sorted([x for x in bench if P[x]["element_type"] != 1], key=lambda x: -proj[x].get(gw, 0))
     lines.append("🪑 Bench: " + ", ".join(f"{name(x)}" for x in gk_b + out_b))
+
+    lines += free_hit_lines(ctx, name, tag)
 
     # team news for your squad + every player the plan suggests buying
     rec_in = []
@@ -609,12 +722,25 @@ def main():
             for o, i in moves:
                 final_squad = [i if x == o else x for x in final_squad]
 
+    # Free Hit: only while the chip for this half of the season is unused
+    half_start, half_end = (1, 19) if next_gw <= 19 else (20, 38)
+    used = any(c.get("name") == "freehit" and half_start <= c.get("event", 0) <= half_end
+               for c in (hist or {}).get("chips", []))
+    free_hit, own_best = None, 0.0
+    if not used:
+        sell_value = (picks.get("entry_history") or {}).get("value", entry.get("last_deadline_value", 1000))
+        free_hit = free_hit_squad(players, proj, next_gw, sell_value + bank)
+        own_best = best_xi(squad, proj, next_gw, {p: P[p]["element_type"] for p in squad})[0]
+        own_best -= 0.1 * sum(proj[x].get(next_gw, 0) for x in squad
+                              if x not in best_xi(squad, proj, next_gw, {p: P[p]["element_type"] for p in squad})[1])
+
     sgt = deadline.astimezone(timezone.utc).timestamp() + 8 * 3600
     deadline_local = datetime.fromtimestamp(sgt, tz=timezone.utc).strftime("%a %d %b, %H:%M")
     msg = build_message({
         "players": P, "teams": T, "next_gw": next_gw, "orig_squad": squad, "ft": ft, "ft_est": not ft_override,
         "bank": bank, "results": results, "final_squad": final_squad, "proj": proj,
         "deadline_local": deadline_local, "midweek": midweek, "mw_note": mw_note,
+        "free_hit": free_hit, "own_best": own_best,
     })
     print(f"GW{next_gw} plan built (deadline {deadline_local} SGT, {hours:.1f}h away).")
     send_telegram(msg)
@@ -630,6 +756,8 @@ def main():
         (folder / "message.txt").write_text(msg)
         (folder / "recs.json").write_text(json.dumps({
             "squad": squad, "free_transfers": ft, "params": PARAMS,
+            "free_hit": ({"squad": free_hit[0], "xi": free_hit[1], "captain": free_hit[2], "by": "bot"}
+                         if free_hit else None),
             **{f"top_moves_{H}gw": [{"net": round(net, 2), "moves": moves}
                                      for net, moves, _ in top_moves(results[H], ft, 5)] for H in HORIZONS}}))
     if not force:   # manual test runs don't stop the scheduled send

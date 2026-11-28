@@ -195,6 +195,20 @@ def check_real_sends(api, hist, finished):
                 pred += m * proj.get(str(pk["element"]), {}).get(str(gw), 0)
                 actl += m * act.get(pk["element"], (0, 0))[0]
             item["team_pred"], item["team_actual"] = round(pred, 1), round(actl, 1)
+            if picks.get("active_chip"):
+                item["chip"] = picks["active_chip"]
+            # Free Hit week: the squad we suggested vs the one Tan played
+            if picks.get("active_chip") == "freehit":
+                sug = None
+                for fn in ("freehit.json", "recs.json"):
+                    f = folder / fn
+                    if f.exists():
+                        sug = json.loads(f.read_text()).get("free_hit") or sug
+                if sug:
+                    pts = lambda x: act.get(x, (0, 0))[0]
+                    item["fh_suggested"] = sum(pts(x) for x in sug["xi"]) + pts(sug["captain"])
+                    item["fh_suggested_by"] = sug.get("by", "bot")
+                    item["fh_you"] = round(actl, 1)
         rf = folder / "recs.json"
         if rf.exists():
             recs = json.loads(rf.read_text())
