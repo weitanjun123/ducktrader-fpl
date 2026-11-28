@@ -37,7 +37,9 @@ DC_THRESHOLD = {1: None, 2: 10, 3: 12, 4: 12}   # 2025/26 defensive contribution
 HORIZONS = (3, 5)
 HIT = 4
 PREMIUM_COST = 90      # £9.0m+: flag if the model leaves him out of your best XI
-CLOSE_CAPTAIN = 1.0    # xPts gap under which both captain options are shown
+CLOSE_CAPTAIN = 1.0
+WAIT_GAIN = 0.5        # a move gaining less than this in the coming GW is flagged "buy next week"
+TIMING_ROWS = 2        # moves per list that get a fixture/timing line    # xPts gap under which both captain options are shown
 SEND_WINDOW_H = (16, 44)   # send when the deadline is this many hours away (bot wakes once a day)
 RECENT_GWS = 6
 CALIBRATION_FILE = ROOT / "calibration.json"
@@ -493,6 +495,36 @@ def model_check_lines():
     return out
 
 
+def per_gw_gain(squad, moves, proj, gws, pos_of):
+    """XI gain per GW (any legal formation, bench counted at 10%) from making the moves now."""
+    new = list(squad)
+    for o, i in moves:
+        new = [i if x == o else x for x in new]
+    return [best_xi(new, proj, g, pos_of)[0] - best_xi(squad, proj, g, pos_of)[0] for g in gws]
+
+
+def fixture_strip(pid, ctx, n=3):
+    P, T, lam, proj = ctx["players"], ctx["teams"], ctx.get("lam") or {}, ctx["proj"]
+    out = []
+    for g in ctx["gws"][:n]:
+        opp = [f"{T[o]['short_name']}({'H' if h else 'A'})" for _, _, o, h in lam.get(P[pid]["team"], {}).get(g, [])]
+        out.append(f"{'+'.join(opp) or 'blank'} {proj[pid].get(g, 0):.1f}")
+    return " · ".join(out)
+
+
+def timing_lines(ctx, moves):
+    """Fixture strip for each player bought + when the move actually pays off in your XI."""
+    P, gws = ctx["players"], ctx["gws"]
+    sq = ctx["orig_squad"]
+    pos_of = {x: P[x]["element_type"] for x in set(sq) | {i for _, i in moves}}
+    gains = per_gw_gain(sq, moves, ctx["proj"], gws[:3], pos_of)
+    out = [f"      📅 {esc(P[i]['web_name'])}: {fixture_strip(i, ctx)}" for _, i in moves]
+    out.append("      XI gain: " + " · ".join(f"GW{g} {v:+.1f}" for g, v in zip(gws, gains)))
+    if len(gains) > 1 and gains[0] < WAIT_GAIN and max(gains[1:]) > gains[0] + 1:
+        out.append(f"      ⏳ Little gain in GW{gws[0]} – make it next week instead and roll the transfer")
+    return out
+
+
 def captain_call_lines(xi_sorted, proj, gw, name):
     """When the top captain options are close, show them side by side with their haul chance."""
     top = xi_sorted[:3]
@@ -559,6 +591,20 @@ def build_message(ctx) -> str:
                 lines.append(f"{head}, 2 moves:")
                 for o, i in moves:
                     lines.append(f"      {name(o)} ➜ {tag(i)}")
+            if k < TIMING_ROWS and ctx.get("gws"):
+                lines += timing_lines(ctx, moves)
+        lines.append("")
+
+    # what actually helps THIS gameweek (your bench and any formation already counted)
+    if 1 in ctx["results"]:
+        res = ctx["results"][1]
+        lines.append(f"<b>🗓 THIS WEEK ONLY · GW{gw}</b>  (best XI from your 15, any legal formation: {res['base']:.1f})")
+        ranked = [r for r in top_moves(res, ft, 3) if r[0] >= WAIT_GAIN]
+        if not ranked:
+            lines.append("🛑 Nothing beats your current XI by much this week – your bench covers it. Roll.")
+        for k, (net, moves, gross) in enumerate(ranked):
+            lines.append(f"{medals[k]} <b>+{net:.1f}</b> this GW: " + "; ".join(f"{name(o)} ➜ {tag(i)}" for o, i in moves))
+            lines.append(f"      📅 " + " | ".join(f"{name(i)}: {fixture_strip(i, ctx)}" for _, i in moves))
         lines.append("")
 
     # captain + XI for next GW using the 3-GW recommended squad
@@ -577,7 +623,8 @@ def build_message(ctx) -> str:
             lines.append(f"💸 <b>{name(x)}</b> ({price(x)}) is only your #{ranked.index(x) + 1} player this GW "
                          f"({proj[x].get(gw, 0):.1f} xPts) – bench him or sell")
     lines.append("")
-    lines.append(f"🧩 <b>Best XI GW{gw}</b> (after the 3-GW move)")
+    moved = [x for x in sq if x not in ctx["orig_squad"]]
+    lines.append(f"🧩 <b>Best XI GW{gw}</b> " + ("(after the 3-GW move)" if moved else "(your current 15 – no move needed this week)"))
     for pos in (1, 2, 3, 4):
         grp = [x for x in xi_sorted if P[x]["element_type"] == pos]
         grp.sort(key=lambda x: -proj[x].get(gw, 0))
@@ -704,13 +751,15 @@ def main():
         from midweek import midweek_minutes
         midweek, mw_note = midweek_minutes(boot, deadline, season)
     print(mw_note)
-    proj, gws, _ = project(players, boot["teams"], fixtures, histories, next_gw, last_gw, midweek)
+    proj, gws, lam = project(players, boot["teams"], fixtures, histories, next_gw, last_gw, midweek)
 
     results = {}
     for H in HORIZONS:
         g = gws[:H]
         base, singles, doubles = optimise(squad, bank, P, proj, g)
         results[H] = {"base": base, "singles": singles, "doubles": doubles}
+    base, singles, doubles = optimise(squad, bank, P, proj, gws[:1])
+    results[1] = {"base": base, "singles": singles, "doubles": doubles}
 
     # squad after the recommended 3-GW move (for captain / XI)
     final_squad = list(squad)
@@ -718,7 +767,8 @@ def main():
     best = top_moves(r3, ft, 1)
     if best:
         net, moves, _ = best[0]
-        if net >= 0.8:
+        pos_of = {x: P[x]["element_type"] for x in set(squad) | {i for _, i in moves}}
+        if net >= 0.8 and per_gw_gain(squad, moves, proj, gws[:1], pos_of)[0] >= WAIT_GAIN:
             for o, i in moves:
                 final_squad = [i if x == o else x for x in final_squad]
 
@@ -740,7 +790,7 @@ def main():
         "players": P, "teams": T, "next_gw": next_gw, "orig_squad": squad, "ft": ft, "ft_est": not ft_override,
         "bank": bank, "results": results, "final_squad": final_squad, "proj": proj,
         "deadline_local": deadline_local, "midweek": midweek, "mw_note": mw_note,
-        "free_hit": free_hit, "own_best": own_best,
+        "free_hit": free_hit, "own_best": own_best, "lam": lam, "gws": gws,
     })
     print(f"GW{next_gw} plan built (deadline {deadline_local} SGT, {hours:.1f}h away).")
     send_telegram(msg)
