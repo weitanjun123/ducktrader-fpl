@@ -1,0 +1,65 @@
+⚽ <b>FPL GW13 TRANSFER PLAN</b>
+🗓 Deadline: <b>Wed 02 Dec, 02:30</b> (SGT)
+💰 Bank £2.8m · 🔄 Free transfers: <b>2</b>
+
+<b>📈 TOP 5 · next 3 GWs</b>  (your squad: 183.7 xPts)
+🥇 <b>+8.7</b> net, 2 moves:
+      Gvardiol ➜ Muharemović (LEE, £5.2m)
+      Dubravka ➜ Trafford (LEE, £5.1m)
+🥈 <b>+8.6</b> net, 2 moves:
+      Gvardiol ➜ Muharemović (LEE, £5.2m)
+      Dubravka ➜ Tzolakis (HUL, £4.7m)
+🥉 <b>+8.6</b> net, 2 moves:
+      Dubravka ➜ Trafford (LEE, £5.1m)
+      Thomas ➜ Muharemović (LEE, £5.2m)
+4️⃣ <b>+8.5</b> net, 2 moves:
+      Thomas ➜ Muharemović (LEE, £5.2m)
+      Dubravka ➜ Tzolakis (HUL, £4.7m)
+5️⃣ <b>+8.4</b> net, 2 moves:
+      Dubravka ➜ Trafford (LEE, £5.1m)
+      Calafiori ➜ Muharemović (LEE, £5.2m)
+
+<b>📈 TOP 5 · next 5 GWs</b>  (your squad: 306.0 xPts)
+🥇 <b>+14.5</b> net, 2 moves:
+      Gvardiol ➜ Muharemović (LEE, £5.2m)
+      Manzambi ➜ Tavernier (BOU, £6.8m)
+🥈 <b>+14.5</b> net, 2 moves:
+      Thomas ➜ Muharemović (LEE, £5.2m)
+      Manzambi ➜ Tavernier (BOU, £6.8m)
+🥉 <b>+14.4</b> net, 2 moves:
+      Gvardiol ➜ Muharemović (LEE, £5.2m)
+      Dubravka ➜ Trafford (LEE, £5.1m)
+4️⃣ <b>+14.4</b> net, 2 moves:
+      Thomas ➜ Muharemović (LEE, £5.2m)
+      Dubravka ➜ Trafford (LEE, £5.1m)
+5️⃣ <b>+13.8</b> net, 2 moves:
+      Manzambi ➜ Tavernier (BOU, £6.8m)
+      Dubravka ➜ Trafford (LEE, £5.1m)
+
+👑 <b>Captain GW13:</b> Rogers (6.6 xPts)
+🥈 <b>Vice:</b> Palmer (5.9)
+⚖️ <b>Close captain call</b> (within 1 xPt):
+   • Rogers 6.6 xPts · 62% chance of 10+ as captain
+   • Palmer 5.9 xPts · 56% chance of 10+ as captain
+   • Haaland 5.7 xPts · 51% chance of 10+ as captain
+   Your call – go with the fixture you trust more.
+
+🧩 <b>Best XI GW13</b> (after the 3-GW move)
+GKP: Trafford 4.2
+DEF: Van Hecke 5.3, Muharemović 4.2, Konsa 3.8
+MID: Rogers 6.6, Palmer 5.9, Barnes 5.7, Groß 4.5
+FWD: Haaland 5.7, N.Jackson 5.5, Barry 5.2
+🪑 Bench: Raya, Manzambi, Thomas, Calafiori
+
+🚑 <b>Team news</b> (FPL)
+• Raya (your): Shoulder injury - 75% chance of playing
+<i>no API-Football key – midweek games not checked</i>
+
+📊 <b>Model check</b> (GW4–11, 2794 player-games)
+Avg miss: <b>2.19 pts</b> per player · guesses a bit low (-0.21)
+Its top-30 picks scored 4.4 pts on average · minutes off by 24′
+Biggest gap: FWD – predicted 2.5, got 2.8
+Your GW11 team: predicted 67, scored 29
+My top transfer GW11: ❌ -3 pts vs keeping
+
+<i>xPts = DuckTrader model using FPL API xG/xA, minutes and fixtures. Prices use current cost; your real sell price may be a little lower.</i>
