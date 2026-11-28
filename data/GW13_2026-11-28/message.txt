@@ -6,9 +6,15 @@
 🥇 <b>+8.7</b> net, 2 moves:
       Gvardiol ➜ Muharemović (LEE, £5.2m)
       Dubravka ➜ Trafford (LEE, £5.1m)
+      📅 Muharemović: MCI(A) 4.2 · IPS(H) 5.8 · LIV(A) 4.3
+      📅 Trafford: MCI(A) 4.2 · IPS(H) 5.3 · LIV(A) 4.3
+      XI gain: GW13 +2.9 · GW14 +4.3 · GW15 +1.5
 🥈 <b>+8.6</b> net, 2 moves:
       Gvardiol ➜ Muharemović (LEE, £5.2m)
       Dubravka ➜ Tzolakis (HUL, £4.7m)
+      📅 Muharemović: MCI(A) 4.2 · IPS(H) 5.8 · LIV(A) 4.3
+      📅 Tzolakis: NFO(H) 4.9 · BOU(A) 4.0 · TOT(H) 4.8
+      XI gain: GW13 +3.6 · GW14 +3.0 · GW15 +2.0
 🥉 <b>+8.6</b> net, 2 moves:
       Dubravka ➜ Trafford (LEE, £5.1m)
       Thomas ➜ Muharemović (LEE, £5.2m)
@@ -23,9 +29,15 @@
 🥇 <b>+14.5</b> net, 2 moves:
       Gvardiol ➜ Muharemović (LEE, £5.2m)
       Manzambi ➜ Tavernier (BOU, £6.8m)
+      📅 Muharemović: MCI(A) 4.2 · IPS(H) 5.8 · LIV(A) 4.3
+      📅 Tavernier: BHA(H) 5.4 · HUL(H) 5.9 · ARS(A) 4.2
+      XI gain: GW13 +2.0 · GW14 +3.6 · GW15 +1.3
 🥈 <b>+14.5</b> net, 2 moves:
       Thomas ➜ Muharemović (LEE, £5.2m)
       Manzambi ➜ Tavernier (BOU, £6.8m)
+      📅 Muharemović: MCI(A) 4.2 · IPS(H) 5.8 · LIV(A) 4.3
+      📅 Tavernier: BHA(H) 5.4 · HUL(H) 5.9 · ARS(A) 4.2
+      XI gain: GW13 +1.9 · GW14 +3.6 · GW15 +1.2
 🥉 <b>+14.4</b> net, 2 moves:
       Gvardiol ➜ Muharemović (LEE, £5.2m)
       Dubravka ➜ Trafford (LEE, £5.1m)
@@ -35,6 +47,14 @@
 5️⃣ <b>+13.8</b> net, 2 moves:
       Manzambi ➜ Tavernier (BOU, £6.8m)
       Dubravka ➜ Trafford (LEE, £5.1m)
+
+<b>🗓 THIS WEEK ONLY · GW13</b>  (best XI from your 15, any legal formation: 61.5)
+🥇 <b>+4.1</b> this GW: Dubravka ➜ Tzolakis (HUL, £4.7m); Manzambi ➜ Rudoni (COV, £5.0m)
+      📅 Tzolakis: NFO(H) 4.9 · BOU(A) 4.0 · TOT(H) 4.8 | Rudoni: IPS(H) 6.0 · MUN(A) 5.2 · AVL(H) 5.4
+🥈 <b>+4.1</b> this GW: Dubravka ➜ Tzolakis (HUL, £4.7m); Manzambi ➜ Neto (CHE, £6.6m)
+      📅 Tzolakis: NFO(H) 4.9 · BOU(A) 4.0 · TOT(H) 4.8 | Neto: CRY(H) 6.0 · LIV(H) 4.0 · MCI(A) 3.7
+🥉 <b>+4.0</b> this GW: Dubravka ➜ Tzolakis (HUL, £4.7m); Gvardiol ➜ Jacquet (LIV, £5.1m)
+      📅 Tzolakis: NFO(H) 4.9 · BOU(A) 4.0 · TOT(H) 4.8 | Jacquet: SUN(H) 4.6 · CHE(A) 3.3 · LEE(H) 3.9
 
 👑 <b>Captain GW13:</b> Rogers (6.6 xPts)
 🥈 <b>Vice:</b> Palmer (5.9)
