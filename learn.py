@@ -199,15 +199,22 @@ def check_real_sends(api, hist, finished):
                 item["chip"] = picks["active_chip"]
             # Free Hit week: the squad we suggested vs the one Tan played
             if picks.get("active_chip") == "freehit":
-                sug = None
-                for fn in ("freehit.json", "recs.json"):
+                sugs = []
+                for fn in ("recs.json", "freehit.json"):
                     f = folder / fn
                     if f.exists():
-                        sug = json.loads(f.read_text()).get("free_hit") or sug
-                if sug:
-                    pts = lambda x: act.get(x, (0, 0))[0]
-                    item["fh_suggested"] = sum(pts(x) for x in sug["xi"]) + pts(sug["captain"])
-                    item["fh_suggested_by"] = sug.get("by", "bot")
+                        fh = json.loads(f.read_text()).get("free_hit")
+                        sugs += fh if isinstance(fh, list) else [fh] if fh else []
+                pts = lambda x: act.get(x, (0, 0))[0]
+                seen = set()
+                item["fh_picks"] = []
+                for sug in sugs:
+                    by = sug.get("by", "bot")
+                    if by in seen:
+                        continue
+                    seen.add(by)
+                    item["fh_picks"].append({"by": by, "pts": sum(pts(x) for x in sug["xi"]) + pts(sug["captain"])})
+                if item["fh_picks"]:
                     item["fh_you"] = round(actl, 1)
         rf = folder / "recs.json"
         if rf.exists():

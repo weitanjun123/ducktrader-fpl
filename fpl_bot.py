@@ -478,10 +478,11 @@ def model_check_lines():
     for r in sc.get("real_sends", [])[-1:]:
         if "team_pred" in r:
             out.append(f"Your GW{r['gw']} team: predicted {r['team_pred']:.0f}, scored {r['team_actual']:.0f}")
-        if "fh_suggested" in r:
-            d = r["fh_you"] - r["fh_suggested"]
-            out.append(f"Free Hit GW{r['gw']}: you {r['fh_you']:.0f} vs {r['fh_suggested_by']}'s pick "
-                       f"{r['fh_suggested']:.0f} ({'you win' if d > 0 else 'pick wins' if d < 0 else 'tie'} by {abs(d):.0f})")
+        if r.get("fh_picks"):
+            rows = [("you", r["fh_you"])] + [(x["by"], x["pts"]) for x in r["fh_picks"]]
+            rows.sort(key=lambda t: -t[1])
+            out.append(f"🎯 Free Hit GW{r['gw']}: " + " · ".join(
+                f"{'<b>' if i == 0 else ''}{who} {pts:.0f}{'</b>' if i == 0 else ''}" for i, (who, pts) in enumerate(rows)))
         if "top_move_gain_actual" in r:
             g = r["top_move_gain_actual"]
             out.append(f"My top transfer GW{r['gw']}: {'✅' if g > 0 else '❌'} {g:+.0f} pts vs keeping")
