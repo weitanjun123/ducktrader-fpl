@@ -1,74 +1,74 @@
 ⚽ <b>FPL GW13 TRANSFER PLAN</b>
 🗓 Deadline: <b>Wed 02 Dec, 02:30</b> (SGT)
-💰 Bank £2.8m · 🔄 Free transfers: <b>2</b>
+💰 Bank £2.8m · 🔄 Free transfers: <b>2</b> (estimated)
 
-<b>📈 TOP 5 · next 3 GWs</b>  (your squad: 204.4 xPts)
-🥇 <b>+9.0</b> net, 2 moves:
-      Palmer ➜ Wirtz (LIV, £7.6m)
+<b>📈 TOP 5 · next 3 GWs</b>  (your squad: 199.9 xPts)
+🥇 <b>+8.7</b> net, 2 moves:
       Thomas ➜ De Cuyper (BHA, £5.6m)
-      📅 Wirtz: SUN(H) 7.1 · CHE(A) 6.2 · LEE(H) 5.7
-      📅 De Cuyper: BOU(A) 4.2 · NFO(A) 4.9 · EVE(H) 5.9
-      XI gain: GW13 +2.2 · GW14 +3.1 · GW15 +3.7
-🥈 <b>+8.9</b> net, 2 moves:
       Palmer ➜ Wirtz (LIV, £7.6m)
-      Gvardiol ➜ De Cuyper (BHA, £5.6m)
-      📅 Wirtz: SUN(H) 7.1 · CHE(A) 6.2 · LEE(H) 5.7
-      📅 De Cuyper: BOU(A) 4.2 · NFO(A) 4.9 · EVE(H) 5.9
-      XI gain: GW13 +2.1 · GW14 +3.1 · GW15 +3.6
-🥉 <b>+8.8</b> net, 2 moves:
+      📅 De Cuyper: BOU(A) 4.1 · NFO(A) 4.8 · EVE(H) 5.8
+      📅 Wirtz: SUN(H) 6.9 · CHE(A) 6.1 · LEE(H) 5.3
+      XI gain: GW13 +2.0 · GW14 +3.2 · GW15 +3.5
+🥈 <b>+8.7</b> net, 2 moves:
+      Thomas ➜ Muharemović (LEE, £5.2m)
       Palmer ➜ Wirtz (LIV, £7.6m)
-      Calafiori ➜ De Cuyper (BHA, £5.6m)
-4️⃣ <b>+8.6</b> net, 2 moves:
-      Palmer ➜ Wirtz (LIV, £7.6m)
+      📅 Muharemović: MCI(A) 4.3 · IPS(H) 5.9 · LIV(A) 4.5
+      📅 Wirtz: SUN(H) 6.9 · CHE(A) 6.1 · LEE(H) 5.3
+      XI gain: GW13 +2.2 · GW14 +4.3 · GW15 +2.1
+🥉 <b>+8.6</b> net, 2 moves:
       Thomas ➜ Hill (BOU, £5.7m)
-5️⃣ <b>+8.5</b> net, 2 moves:
       Palmer ➜ Wirtz (LIV, £7.6m)
-      Gvardiol ➜ Hill (BOU, £5.7m)
+4️⃣ <b>+8.6</b> net, 2 moves:
+      Gvardiol ➜ De Cuyper (BHA, £5.6m)
+      Palmer ➜ Wirtz (LIV, £7.6m)
+5️⃣ <b>+8.6</b> net, 2 moves:
+      Thomas ➜ De Cuyper (BHA, £5.6m)
+      Palmer ➜ Tavernier (BOU, £6.8m)
 
-<b>📈 TOP 5 · next 5 GWs</b>  (your squad: 338.4 xPts)
-🥇 <b>+18.1</b> net, 2 moves:
+<b>📈 TOP 5 · next 5 GWs</b>  (your squad: 331.2 xPts)
+🥇 <b>+18.0</b> net, 2 moves:
       Palmer ➜ Tavernier (BOU, £6.8m)
       Thomas ➜ De Cuyper (BHA, £5.6m)
-      📅 Tavernier: BHA(H) 6.5 · HUL(H) 7.1 · ARS(A) 5.0
-      📅 De Cuyper: BOU(A) 4.2 · NFO(A) 4.9 · EVE(H) 5.9
-      XI gain: GW13 +1.3 · GW14 +4.0 · GW15 +3.1
+      📅 Tavernier: BHA(H) 6.2 · HUL(H) 6.9 · ARS(A) 5.0
+      📅 De Cuyper: BOU(A) 4.1 · NFO(A) 4.8 · EVE(H) 5.8
+      XI gain: GW13 +1.4 · GW14 +4.1 · GW15 +3.1
 🥈 <b>+17.7</b> net, 2 moves:
       Palmer ➜ Tavernier (BOU, £6.8m)
       Gvardiol ➜ De Cuyper (BHA, £5.6m)
-      📅 Tavernier: BHA(H) 6.5 · HUL(H) 7.1 · ARS(A) 5.0
-      📅 De Cuyper: BOU(A) 4.2 · NFO(A) 4.9 · EVE(H) 5.9
-      XI gain: GW13 +1.3 · GW14 +4.0 · GW15 +3.0
-🥉 <b>+17.2</b> net, 2 moves:
-      Palmer ➜ Tavernier (BOU, £6.8m)
-      Calafiori ➜ De Cuyper (BHA, £5.6m)
-4️⃣ <b>+17.1</b> net, 2 moves:
+      📅 Tavernier: BHA(H) 6.2 · HUL(H) 6.9 · ARS(A) 5.0
+      📅 De Cuyper: BOU(A) 4.1 · NFO(A) 4.8 · EVE(H) 5.8
+      XI gain: GW13 +1.4 · GW14 +4.1 · GW15 +3.1
+🥉 <b>+17.7</b> net, 2 moves:
       Palmer ➜ Tavernier (BOU, £6.8m)
       Thomas ➜ Hill (BOU, £5.7m)
-5️⃣ <b>+16.9</b> net, 2 moves:
-      Manzambi ➜ Tavernier (BOU, £6.8m)
-      Thomas ➜ De Cuyper (BHA, £5.6m)
+4️⃣ <b>+17.5</b> net, 2 moves:
+      Palmer ➜ Tavernier (BOU, £6.8m)
+      Thomas ➜ Muharemović (LEE, £5.2m)
+5️⃣ <b>+17.4</b> net, 2 moves:
+      Palmer ➜ Tavernier (BOU, £6.8m)
+      Gvardiol ➜ Hill (BOU, £5.7m)
 
-<b>🗓 THIS WEEK ONLY · GW13</b>  (best XI from your 15, any legal formation: 67.9)
-🥇 <b>+4.0</b> this GW: Manzambi ➜ Wirtz (LIV, £7.6m); Dubravka ➜ Tzolakis (HUL, £4.7m)
-      📅 Wirtz: SUN(H) 7.1 · CHE(A) 6.2 · LEE(H) 5.7 | Tzolakis: NFO(H) 5.1 · BOU(A) 4.1 · TOT(H) 4.9
-🥈 <b>+4.0</b> this GW: Groß ➜ Wirtz (LIV, £7.6m); Dubravka ➜ Tzolakis (HUL, £4.7m)
-      📅 Wirtz: SUN(H) 7.1 · CHE(A) 6.2 · LEE(H) 5.7 | Tzolakis: NFO(H) 5.1 · BOU(A) 4.1 · TOT(H) 4.9
-🥉 <b>+4.0</b> this GW: Manzambi ➜ Wirtz (LIV, £7.6m); Calafiori ➜ Jacquet (LIV, £5.1m)
-      📅 Wirtz: SUN(H) 7.1 · CHE(A) 6.2 · LEE(H) 5.7 | Jacquet: SUN(H) 5.0 · CHE(A) 3.7 · LEE(H) 4.4
+<b>🗓 THIS WEEK ONLY · GW13</b>  (best XI from your 15, any legal formation: 66.3)
+🥇 <b>+4.0</b> this GW: Manzambi ➜ Wirtz (LIV, £7.6m); Calafiori ➜ Jacquet (LIV, £5.1m)
+      📅 Wirtz: SUN(H) 6.9 · CHE(A) 6.1 · LEE(H) 5.3 | Jacquet: SUN(H) 5.1 · CHE(A) 3.7 · LEE(H) 4.3
+🥈 <b>+4.0</b> this GW: Manzambi ➜ Wirtz (LIV, £7.6m); Thomas ➜ Jacquet (LIV, £5.1m)
+      📅 Wirtz: SUN(H) 6.9 · CHE(A) 6.1 · LEE(H) 5.3 | Jacquet: SUN(H) 5.1 · CHE(A) 3.7 · LEE(H) 4.3
+🥉 <b>+4.0</b> this GW: Calafiori ➜ Jacquet (LIV, £5.1m); Groß ➜ Wirtz (LIV, £7.6m)
+      📅 Jacquet: SUN(H) 5.1 · CHE(A) 3.7 · LEE(H) 4.3 | Wirtz: SUN(H) 6.9 · CHE(A) 6.1 · LEE(H) 5.3
 
-👑 <b>Captain GW13:</b> Wirtz (7.1 xPts)
-🥈 <b>Vice:</b> Barnes (6.9)
+👑 <b>Captain GW13:</b> Barnes (6.9 xPts)
+🥈 <b>Vice:</b> Wirtz (6.9)
 ⚖️ <b>Close captain call</b> (within 1 xPt):
-   • Wirtz 7.1 xPts · 65% chance of 10+ as captain
    • Barnes 6.9 xPts · 61% chance of 10+ as captain
-   • Rogers 6.7 xPts · 62% chance of 10+ as captain
+   • Wirtz 6.9 xPts · 63% chance of 10+ as captain
+   • Rogers 6.6 xPts · 61% chance of 10+ as captain
    Your call – go with the fixture you trust more.
 
 🧩 <b>Best XI GW13</b> (after the 3-GW move)
-GKP: Raya 3.7
-DEF: Van Hecke 5.7, Konsa 4.3, De Cuyper 4.2
-MID: Wirtz 7.1, Barnes 6.9, Rogers 6.7, Groß 5.0
-FWD: Haaland 6.4, N.Jackson 6.2, Barry 5.7
+GKP: Raya 3.6
+DEF: Van Hecke 5.8, De Cuyper 4.1, Konsa 4.0
+MID: Barnes 6.9, Wirtz 6.9, Rogers 6.6, Groß 4.9
+FWD: Haaland 6.1, N.Jackson 5.9, Barry 5.5
 🪑 Bench: Dubravka, Manzambi, Gvardiol, Calafiori
 <i>no API-Football key – midweek games not checked</i>
 
