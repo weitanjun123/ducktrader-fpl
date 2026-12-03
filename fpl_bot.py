@@ -38,6 +38,9 @@ HORIZONS = (3, 5)
 HIT = 4
 PREMIUM_COST = 90      # £9.0m+: flag if the model leaves him out of your best XI
 CLOSE_CAPTAIN = 1.0
+CAPTAIN_ACTUAL_W = 0.15   # captain ranking: 85% xG/xA, 15% real goals/assists (Tan, Dec 2026)
+PEN_XG90 = {1: 0.09, 2: 0.02}   # extra xG per 90 for 1st / 2nd choice penalty takers
+CAPT: dict[int, float] = {}     # captain score for the first projected GW
 WAIT_GAIN = 0.5        # a move gaining less than this in the coming GW is flagged "buy next week"
 TIMING_ROWS = 2        # moves per list that get a fixture/timing line    # xPts gap under which both captain options are shown
 SEND_WINDOW_H = (16, 44)   # send when the deadline is this many hours away (bot wakes once a day)
@@ -165,15 +168,18 @@ def poisson_ge(mu, k):
     return max(0.0, 1 - s)
 
 
-def player_rates(p, hist, team_games):
-    """Per-90 rates (blended season + recent) and minutes expectation."""
+def player_rates(p, hist, team_games, captain_mode=False):
+    """Per-90 rates (blended season + recent) and minutes expectation.
+
+    captain_mode: judge on underlying numbers – mostly xG/xA (luck stripped out), minutes from the
+    last 3 games, and a penalty-taker bonus. Used only to rank captain options."""
     mins = f(p.get("minutes"))
     starts = f(p.get("starts"))
     pos = p["element_type"]
     prior = {1: (0.0, 0.03), 2: (0.04, 0.06), 3: (0.15, 0.13), 4: (0.33, 0.10)}[pos]
     k = 3.0  # 270 minutes of shrinkage
     n90 = mins / 90
-    w = PARAMS["actual_w_player"]
+    w = CAPTAIN_ACTUAL_W if captain_mode else PARAMS["actual_w_player"]
     mix_g = lambda d, xg_key="expected_goals", g_key="goals_scored": (1 - w) * f(d.get(xg_key)) + w * f(d.get(g_key))
     mix_a = lambda d: (1 - w) * f(d.get("expected_assists")) + w * f(d.get("assists"))
     xg90 = (mix_g(p) + prior[0] * k) / (n90 + k)
@@ -195,6 +201,10 @@ def player_rates(p, hist, team_games):
             xg90 = (1 - rw) * xg90 + rw * (rec_xg + prior[0] * k) / (r90 + k)
             xa90 = (1 - rw) * xa90 + rw * (rec_xa + prior[1] * k) / (r90 + k)
 
+    # penalty takers: add the team's typical penalty xG (captain ranking only)
+    if captain_mode:
+        xg90 += PEN_XG90.get(p.get("penalties_order") or 0, 0.0)
+
     # minutes: share of team games started, leaning on recent games
     season_start_rate = starts / team_games if team_games else 0.5
     mins_per_app = mins / max(starts, 1) if starts else 60
@@ -209,6 +219,10 @@ def player_rates(p, hist, team_games):
     if status in ("i", "s", "u", "n") and chance is None:
         chance = 0
     avail = 1.0 if chance is None else f(chance) / 100
+    if captain_mode and hist:
+        last3 = [f(h.get("minutes")) for h in hist[-3:]]
+        if last3:   # how long he actually stays on the pitch lately (early subs cut captain value)
+            exp_share = 0.5 * exp_share + 0.5 * (sum(last3) / (90 * len(last3)))
     exp_min = 90 * exp_share * avail
     p60 = min(0.97, exp_min / 90 * 1.05) if exp_min >= 50 else exp_min / 90 * 0.7
 
@@ -325,6 +339,13 @@ def project(players, teams, fixtures, histories, next_gw, last_gw, midweek=None)
         if gws:
             LAST_HAUL[p["id"]] = haul_chance(p["element_type"], r0, lam.get(p["team"], {}).get(gws[0], []),
                                              att[p["team"]])
+        if gws:
+            rc = player_rates(p, histories.get(p["id"]), team_games[p["team"]], captain_mode=True)
+            if mw >= 75:
+                m = PARAMS.get("midweek_full_mult", 1.0)
+                rc = dict(rc, exp_min=rc["exp_min"] * m, p60=rc["p60"] * m)
+            CAPT[p["id"]] = sum(xpts_fixture(p["element_type"], rc, lf, la, att[p["team"]])
+                                for lf, la, _, _ in lam.get(p["team"], {}).get(gws[0], []))
         by_gw = {}
         for i, gw in enumerate(gws):
             rr = r0 if i == 0 else r
@@ -528,16 +549,18 @@ def timing_lines(ctx, moves):
 
 def captain_call_lines(xi_sorted, proj, gw, name):
     """When the top captain options are close, show them side by side with their haul chance."""
+    cs = lambda x: CAPT.get(x, proj[x].get(gw, 0))
     top = xi_sorted[:3]
     if len(top) < 2:
         return []
-    best = proj[top[0]].get(gw, 0)
-    close = [x for x in top if best - proj[x].get(gw, 0) <= CLOSE_CAPTAIN]
+    best = cs(top[0])
+    close = [x for x in top if best - cs(x) <= CLOSE_CAPTAIN]
     if len(close) < 2:
         return []
-    out = [f"⚖️ <b>Close captain call</b> (within {CLOSE_CAPTAIN:.0f} xPt):"]
+    out = [f"⚖️ <b>Close captain call</b> (within {CLOSE_CAPTAIN:.0f} pt):"]
     for x in close:
-        out.append(f"   • {name(x)} {proj[x].get(gw, 0):.1f} xPts · {LAST_HAUL.get(x, 0):.0%} chance of 10+ as captain")
+        out.append(f"   • {name(x)} captain score {cs(x):.1f} · xPts {proj[x].get(gw, 0):.1f} · "
+                   f"{LAST_HAUL.get(x, 0):.0%} chance of 10+ as captain")
     out.append("   Your call – go with the fixture you trust more.")
     return out
 
@@ -613,10 +636,13 @@ def build_message(ctx) -> str:
     proj = ctx["proj"]
     _, xi, cap = best_xi(sq, proj, gw, {p: P[p]["element_type"] for p in sq})
     xi_sorted = sorted(xi, key=lambda x: -proj[x].get(gw, 0))
-    vice = xi_sorted[1] if xi_sorted[0] == cap else xi_sorted[0]
-    lines.append(f"👑 <b>Captain GW{gw}:</b> {name(cap)} ({proj[cap].get(gw, 0):.1f} xPts)")
-    lines.append(f"🥈 <b>Vice:</b> {name(vice)} ({proj[vice].get(gw, 0):.1f})")
-    lines += captain_call_lines(xi_sorted, proj, gw, name)
+    cap_rank = sorted(xi, key=lambda x: -CAPT.get(x, proj[x].get(gw, 0)))
+    cap, vice = cap_rank[0], cap_rank[1]
+    cs = lambda x: CAPT.get(x, proj[x].get(gw, 0))
+    lines.append(f"👑 <b>Captain GW{gw}:</b> {name(cap)} (captain score {cs(cap):.1f} · xPts {proj[cap].get(gw, 0):.1f})")
+    lines.append(f"🥈 <b>Vice:</b> {name(vice)} ({cs(vice):.1f} · {proj[vice].get(gw, 0):.1f})")
+    lines.append("<i>Captain score = xG/xA (luck stripped out) + recent minutes + penalties</i>")
+    lines += captain_call_lines(cap_rank, proj, gw, name)
     # premium players the model ranks outside your best XI
     ranked = sorted(sq, key=lambda x: -proj[x].get(gw, 0))
     for x in sq:
