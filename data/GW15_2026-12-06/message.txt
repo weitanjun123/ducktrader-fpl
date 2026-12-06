@@ -1,0 +1,74 @@
+⚽ <b>FPL GW15 TRANSFER PLAN</b>
+🗓 Deadline: <b>Sat 12 Dec, 21:30</b> (SGT)
+💰 Bank £1.0m · 🔄 Free transfers: <b>1</b>
+
+<b>📈 TOP 5 · next 3 GWs</b>  (your squad: 206.5 xPts)
+🥇 <b>+5.7</b> net (+9.7 − 4 hit), 2 moves:
+      Rogers ➜ Gibbs-White (NFO, £7.9m)
+      Gvardiol ➜ De Cuyper (BHA, £5.7m)
+      📅 Gibbs-White: SUN(A) 6.0 · EVE(H) 6.5 · MUN(A) 6.8
+      📅 De Cuyper: EVE(H) 5.8 · IPS(H) 6.6 · FUL(A) 4.8
+      XI gain: GW15 +3.3 · GW16 +4.1 · GW17 +2.4
+🥈 <b>+5.2</b> net (+9.2 − 4 hit), 2 moves:
+      Rogers ➜ Gibbs-White (NFO, £7.9m)
+      Van Hecke ➜ De Cuyper (BHA, £5.7m)
+      📅 Gibbs-White: SUN(A) 6.0 · EVE(H) 6.5 · MUN(A) 6.8
+      📅 De Cuyper: EVE(H) 5.8 · IPS(H) 6.6 · FUL(A) 4.8
+      XI gain: GW15 +3.2 · GW16 +4.0 · GW17 +2.0
+🥉 <b>+5.0</b> net: Rogers ➜ Gibbs-White (NFO, £7.9m)
+4️⃣ <b>+4.9</b> net: Gvardiol ➜ De Cuyper (BHA, £5.7m)
+5️⃣ <b>+4.5</b> net (+8.5 − 4 hit), 2 moves:
+      Gvardiol ➜ De Cuyper (BHA, £5.7m)
+      Manzambi ➜ Rudoni (COV, £5.1m)
+
+<b>📈 TOP 5 · next 5 GWs</b>  (your squad: 343.4 xPts)
+🥇 <b>+10.7</b> net (+14.7 − 4 hit), 2 moves:
+      Gvardiol ➜ De Cuyper (BHA, £5.7m)
+      Rogers ➜ Gibbs-White (NFO, £7.9m)
+      📅 De Cuyper: EVE(H) 5.8 · IPS(H) 6.6 · FUL(A) 4.8
+      📅 Gibbs-White: SUN(A) 6.0 · EVE(H) 6.5 · MUN(A) 6.8
+      XI gain: GW15 +3.3 · GW16 +4.1 · GW17 +2.4
+🥈 <b>+10.6</b> net (+14.6 − 4 hit), 2 moves:
+      Gvardiol ➜ De Cuyper (BHA, £5.7m)
+      Manzambi ➜ Tavernier (BOU, £7.0m)
+      📅 De Cuyper: EVE(H) 5.8 · IPS(H) 6.6 · FUL(A) 4.8
+      📅 Tavernier: ARS(A) 4.4 · COV(H) 6.9 · TOT(A) 4.7
+      XI gain: GW15 +1.7 · GW16 +4.7 · GW17 +0.5
+🥉 <b>+10.6</b> net (+14.6 − 4 hit), 2 moves:
+      Gvardiol ➜ De Cuyper (BHA, £5.7m)
+      N.Jackson ➜ Evanilson (BOU, £6.8m)
+4️⃣ <b>+10.0</b> net (+14.0 − 4 hit), 2 moves:
+      Van Hecke ➜ De Cuyper (BHA, £5.7m)
+      Rogers ➜ Gibbs-White (NFO, £7.9m)
+5️⃣ <b>+9.9</b> net (+13.9 − 4 hit), 2 moves:
+      Van Hecke ➜ De Cuyper (BHA, £5.7m)
+      N.Jackson ➜ Evanilson (BOU, £6.8m)
+
+<b>🗓 THIS WEEK ONLY · GW15</b>  (best XI from your 15, any legal formation: 68.8)
+🥇 <b>+1.9</b> this GW: Rogers ➜ Rudoni (COV, £5.1m)
+      📅 Rudoni: AVL(H) 6.2 · BOU(A) 4.7 · CHE(H) 6.4
+🥈 <b>+1.9</b> this GW: Manzambi ➜ Rudoni (COV, £5.1m)
+      📅 Rudoni: AVL(H) 6.2 · BOU(A) 4.7 · CHE(H) 6.4
+🥉 <b>+1.8</b> this GW: Rogers ➜ Gibbs-White (NFO, £7.9m)
+      📅 Gibbs-White: SUN(A) 6.0 · EVE(H) 6.5 · MUN(A) 6.8
+
+👑 <b>Captain GW15:</b> Haaland (captain score 9.1 · xPts 8.4)
+🥈 <b>Vice:</b> Barnes (7.1 · 6.6)
+<i>Captain score = xG/xA (luck stripped out) + recent minutes + penalties</i>
+
+🧩 <b>Best XI GW15</b> (after the 3-GW move)
+GKP: Raya 4.1
+DEF: De Cuyper 5.8, Gabriel 5.1, Van Hecke 4.4
+MID: Barnes 6.6, Gibbs-White 6.0, Groß 6.0, Wirtz 5.8
+FWD: Haaland 8.4, N.Jackson 5.2, Barry 5.0
+🪑 Bench: Dubravka, Hill, Manzambi, Thomas
+<i>no API-Football key – midweek games not checked</i>
+
+📊 <b>Model check</b> (GW6–13, 2809 player-games)
+Avg miss: <b>2.14 pts</b> per player · guesses a bit low (-0.19)
+Its top-30 picks scored 4.3 pts on average · minutes off by 25′
+Biggest gap: FWD – predicted 2.5, got 2.8
+Your GW13 team: predicted 64, scored 70
+My top transfer GW13: ✅ +5 pts vs keeping
+
+<i>xPts = DuckTrader model using FPL API xG/xA, minutes and fixtures. Prices use current cost; your real sell price may be a little lower.</i>
