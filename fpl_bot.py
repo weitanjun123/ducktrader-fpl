@@ -713,13 +713,25 @@ def send_telegram(text):
     if os.environ.get("DRY_RUN") == "1" or not token or not chat:
         print(text)
         return
-    r = requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
-                      json={"chat_id": chat, "text": text, "parse_mode": "HTML",
-                            "disable_web_page_preview": True}, timeout=30)
-    if not r.ok:
-        print(r.text, file=sys.stderr)
-        r.raise_for_status()
-    print("Telegram DM sent.")
+    # Telegram caps a message at 4096 chars: split on blank lines (whole sections stay together)
+    chunks, cur = [], ""
+    for block in text.split("\n\n"):
+        piece = block if not cur else cur + "\n\n" + block
+        if len(piece) > 3800 and cur:
+            chunks.append(cur)
+            cur = block
+        else:
+            cur = piece
+    if cur:
+        chunks.append(cur)
+    for part in chunks:
+        r = requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                          json={"chat_id": chat, "text": part, "parse_mode": "HTML",
+                                "disable_web_page_preview": True}, timeout=30)
+        if not r.ok:
+            print(r.text, file=sys.stderr)
+            r.raise_for_status()
+    print(f"Telegram DM sent ({len(chunks)} part{'s' if len(chunks) > 1 else ''}).")
 
 
 # --------------------------------------------------------------------- main
