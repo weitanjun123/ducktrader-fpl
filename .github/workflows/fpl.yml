@@ -59,6 +59,7 @@ jobs:
           [ -d data ] && git add -A data
           [ -f state.json ] && git add state.json
           [ -f ft_anchor.json ] && git add ft_anchor.json
+          [ -f bot_team.json ] && git add bot_team.json
           git add -A calibration.json scorecard.json learn_state.json proposal.json 2>/dev/null || true
           for f in calibration.json scorecard.json learn_state.json; do [ -f $f ] && git add $f; done
           git add -A proposal.json 2>/dev/null || true

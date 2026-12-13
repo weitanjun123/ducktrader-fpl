@@ -41,6 +41,8 @@ CLOSE_CAPTAIN = 1.0
 CAPTAIN_ACTUAL_W = 0.15   # captain ranking: 85% xG/xA, 15% real goals/assists (Tan, Dec 2026)
 PEN_XG90 = {1: 0.09, 2: 0.02}   # extra xG per 90 for 1st / 2nd choice penalty takers
 CAPT: dict[int, float] = {}     # captain score for the first projected GW
+ROLL_VALUE = 2.0       # a banked free transfer is worth ~2 pts next week (Tan, Dec 2026)
+DIFF_OWN = 15.0        # "differential" = owned by under 15% of managers
 WAIT_GAIN = 0.5        # a move gaining less than this in the coming GW is flagged "buy next week"
 TIMING_ROWS = 2        # moves per list that get a fixture/timing line    # xPts gap under which both captain options are shown
 SEND_WINDOW_H = (16, 44)   # send when the deadline is this many hours away (bot wakes once a day)
@@ -589,7 +591,8 @@ def build_message(ctx) -> str:
     T = ctx["teams"]
     name = lambda pid: esc(P[pid]["web_name"])
     price = lambda pid: f"£{P[pid]['now_cost'] / 10:.1f}m"
-    tag = lambda pid: f"{name(pid)} ({T[P[pid]['team']]['short_name']}, {price(pid)})"
+    own = lambda pid: f"{float(P[pid].get('selected_by_percent') or 0):.0f}%"
+    tag = lambda pid: f"{name(pid)} ({T[P[pid]['team']]['short_name']}, {price(pid)}, {own(pid)} owned)"
     gw = ctx["next_gw"]
     ft = ctx["ft"]
     lines = [f"⚽ <b>FPL GW{gw} TRANSFER PLAN</b>",
@@ -617,6 +620,18 @@ def build_message(ctx) -> str:
                     lines.append(f"      {name(o)} ➜ {tag(i)}")
             if k < TIMING_ROWS and ctx.get("gws"):
                 lines += timing_lines(ctx, moves)
+        if H == 3 and ranked and ft < 5:
+            free_best = [r for r in top_moves(res, ft, 25) if len(r[1]) <= ft]
+            if free_best and free_best[0][0] < ROLL_VALUE * len(free_best[0][1]):
+                lines.append(f"🧺 <b>Consider rolling</b>: best free move gains +{free_best[0][0]:.1f} over 3 GWs – "
+                             f"a saved transfer is worth ~{ROLL_VALUE:.0f} pts (you'd have {min(5, ft + 1)} next week)")
+        if H == 3:
+            diff = [r for r in top_moves(res, ft, 60)
+                    if all(float(P[i].get("selected_by_percent") or 0) < DIFF_OWN for _, i in r[1])]
+            if diff:
+                net, moves, _ = diff[0]
+                lines.append(f"🎯 <b>Best differential</b> (&lt;{DIFF_OWN:.0f}% owned): <b>+{net:.1f}</b> – "
+                             + "; ".join(f"{name(o)} ➜ {tag(i)}" for o, i in moves))
         lines.append("")
 
     # what actually helps THIS gameweek (your bench and any formation already counted)
@@ -662,6 +677,7 @@ def build_message(ctx) -> str:
     lines.append("🪑 Bench: " + ", ".join(f"{name(x)}" for x in gk_b + out_b))
 
     lines += free_hit_lines(ctx, name, tag)
+    lines += [""] + ctx.get("bot_lines", [])
 
     # team news for your squad + every player the plan suggests buying
     rec_in = []
@@ -795,9 +811,21 @@ def main():
     if best:
         net, moves, _ = best[0]
         pos_of = {x: P[x]["element_type"] for x in set(squad) | {i for _, i in moves}}
-        if net >= 0.8 and per_gw_gain(squad, moves, proj, gws[:1], pos_of)[0] >= WAIT_GAIN:
+        bar = 0.8 if ft >= 5 else max(0.8, ROLL_VALUE * min(len(moves), ft))
+        if net >= bar and per_gw_gain(squad, moves, proj, gws[:1], pos_of)[0] >= WAIT_GAIN:
             for o, i in moves:
                 final_squad = [i if x == o else x for x in final_squad]
+
+    # the bot's own team (bot vs Tan): score finished GWs, then plan this one
+    import botteam
+    bt = botteam.load() or botteam.init(squad, bank, ft, next_gw)
+    newly = botteam.score_finished(bt, api, events, hist, P)
+    if newly:
+        print("bot team scored:", newly)
+    botteam.plan(bt, next_gw, P, proj, gws, optimise, top_moves, per_gw_gain, best_xi, CAPT)
+    bot_lines = botteam.lines(bt, next_gw, P, T, proj, CAPT)
+    if not api.data_dir:
+        botteam.save(bt)
 
     # Free Hit: only while the chip for this half of the season is unused
     half_start, half_end = (1, 19) if next_gw <= 19 else (20, 38)
@@ -817,7 +845,7 @@ def main():
         "players": P, "teams": T, "next_gw": next_gw, "orig_squad": squad, "ft": ft, "ft_est": not ft_override,
         "bank": bank, "results": results, "final_squad": final_squad, "proj": proj,
         "deadline_local": deadline_local, "midweek": midweek, "mw_note": mw_note,
-        "free_hit": free_hit, "own_best": own_best, "lam": lam, "gws": gws,
+        "free_hit": free_hit, "own_best": own_best, "lam": lam, "gws": gws, "bot_lines": bot_lines,
     })
     print(f"GW{next_gw} plan built (deadline {deadline_local} SGT, {hours:.1f}h away).")
     send_telegram(msg)
