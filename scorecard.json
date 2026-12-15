@@ -1,83 +1,50 @@
 {
-  "updated": "2026-12-08T11:55:22.056321+00:00",
-  "latest_gw": 14,
+  "updated": "2026-12-15T20:23:35.107027+00:00",
+  "latest_gw": 15,
   "gws": [
-    7,
     8,
     9,
     10,
     11,
     12,
     13,
-    14
+    14,
+    15
   ],
   "current": {
-    "mae": 2.147022127999125,
-    "bias": -0.19895765536098076,
-    "n": 2796,
-    "minutes_mae": 24.81791012079642,
-    "top30_avg_actual": 4.35,
+    "mae": 2.149863179010549,
+    "bias": -0.21826863396697335,
+    "n": 2799,
+    "minutes_mae": 25.112881397313373,
+    "top30_avg_actual": 4.466666666666667,
     "by_pos": {
       "GKP": {
-        "mae": 2.2417022931802935,
-        "proj_avg": 3.2914945769994506,
-        "actual_avg": 3.231638418079096,
-        "n": 177
+        "mae": 2.334730572021339,
+        "proj_avg": 3.3564350422966696,
+        "actual_avg": 3.264367816091954,
+        "n": 174
       },
       "DEF": {
-        "mae": 2.322886135442512,
-        "proj_avg": 2.389553555389003,
-        "actual_avg": 2.6461211477151965,
-        "n": 941
+        "mae": 2.321438783186965,
+        "proj_avg": 2.384374335134237,
+        "actual_avg": 2.6127659574468085,
+        "n": 940
       },
       "MID": {
-        "mae": 1.9699635778532376,
-        "proj_avg": 2.255532905092621,
-        "actual_avg": 2.4358974358974357,
-        "n": 1365
+        "mae": 1.954787087814543,
+        "proj_avg": 2.2386124175782736,
+        "actual_avg": 2.4759475218658893,
+        "n": 1372
       },
       "FWD": {
-        "mae": 2.3369214912829883,
-        "proj_avg": 2.5327397584962195,
-        "actual_avg": 2.7859424920127798,
+        "mae": 2.386912389270033,
+        "proj_avg": 2.5219114511924916,
+        "actual_avg": 2.7987220447284344,
         "n": 313
       }
     }
   },
   "real_sends": [
-    {
-      "gw": 12,
-      "mae": 2.12,
-      "team_pred": 68.4,
-      "team_actual": 62.0,
-      "chip": "freehit",
-      "fh_picks": [
-        {
-          "by": "bot",
-          "pts": 69
-        },
-        {
-          "by": "Claude",
-          "pts": 60
-        }
-      ],
-      "fh_you": 62.0,
-      "top_move_gain_actual": 11
-    },
-    {
-      "gw": 13,
-      "mae": 2.07,
-      "team_pred": 58.4,
-      "team_actual": 70.0,
-      "top_move_gain_actual": -6
-    },
-    {
-      "gw": 13,
-      "mae": 2.08,
-      "team_pred": 64.2,
-      "team_actual": 70.0,
-      "top_move_gain_actual": 5
-    },
     {
       "gw": 13,
       "mae": 2.08,
@@ -98,6 +65,27 @@
       "team_pred": 68.9,
       "team_actual": 46.0,
       "top_move_gain_actual": 2
+    },
+    {
+      "gw": 15,
+      "mae": 2.27,
+      "team_pred": 59.6,
+      "team_actual": 76.0,
+      "top_move_gain_actual": -1
+    },
+    {
+      "gw": 15,
+      "mae": 2.28,
+      "team_pred": 64.8,
+      "team_actual": 76.0,
+      "top_move_gain_actual": -9
+    },
+    {
+      "gw": 15,
+      "mae": 2.24,
+      "team_pred": 63.2,
+      "team_actual": 76.0,
+      "top_move_gain_actual": -9
     }
   ],
   "proposal": false
