@@ -9,13 +9,27 @@
       "1": 1.0,
       "2": 1.0,
       "3": 1.0,
-      "4": 1.0
-    }
+      "4": 1.055
+    },
+    "midweek_full_mult": 0.92,
+    "minutes_mult": 1.063
   },
   "history": [
     {
       "date": "2026-11-08",
       "change": "starting settings"
+    },
+    {
+      "date": "2026-12-17",
+      "change": [
+        "minutes \u00d71.0 \u2192 \u00d71.063",
+        "FWD points \u00d71.0 \u2192 \u00d71.055"
+      ],
+      "auto": "level calibration",
+      "bias_before": -0.218,
+      "bias_after": -0.074,
+      "mae_before": 2.15,
+      "mae_after": 2.185
     }
   ]
 }
