@@ -14,6 +14,10 @@ on:
         description: "Free transfers you have (blank = estimate)"
         required: false
         default: ""
+      relearn:
+        description: "Re-run the learning/calibration step now"
+        type: boolean
+        default: false
       apply_proposal:
         description: "Approve the model's suggested tweak (then resend the plan)"
         type: boolean
@@ -42,6 +46,7 @@ jobs:
       - name: Learn from finished gameweeks (projected vs actual)
         env:
           FPL_TEAM_ID: ${{ vars.FPL_TEAM_ID || '733983' }}
+          FORCE_LEARN: ${{ github.event_name == 'workflow_dispatch' && inputs.relearn && '1' || '0' }}
         run: python learn.py
       - name: Run bot
         env:

@@ -225,7 +225,7 @@ def player_rates(p, hist, team_games, captain_mode=False):
         last3 = [f(h.get("minutes")) for h in hist[-3:]]
         if last3:   # how long he actually stays on the pitch lately (early subs cut captain value)
             exp_share = 0.5 * exp_share + 0.5 * (sum(last3) / (90 * len(last3)))
-    exp_min = 90 * exp_share * avail
+    exp_min = min(90.0, 90 * exp_share * avail * PARAMS.get("minutes_mult", 1.0))
     p60 = min(0.97, exp_min / 90 * 1.05) if exp_min >= 50 else exp_min / 90 * 0.7
 
     per90 = lambda key: f(p.get(key)) / max(n90, 1)

@@ -111,6 +111,7 @@ def evaluate(params, cases, teams):
         by_pos = {k: [0.0, 0.0, 0.0, 0] for k in (1, 2, 3, 4)}   # abs err, proj, actual, n
         top_hits, top_n = 0.0, 0
         min_err = min_n = 0.0
+        min_pred_sum = min_act_sum = 0.0
         for gw, players, fx, hb, act in cases:
             proj, _, _ = fb.project(players, teams, fx, hb, gw, gw)
             pos = {p["id"]: p["element_type"] for p in players}
@@ -121,6 +122,7 @@ def evaluate(params, cases, teams):
                 if mins == 0 and pr < 1.0:
                     continue                     # not involved and not expected to be
                 min_err += abs(fb.LAST_EXP_MIN.get(pid, 0) - mins); min_n += 1
+                min_pred_sum += fb.LAST_EXP_MIN.get(pid, 0); min_act_sum += mins
                 rows.append((pr, a))
                 e = abs(pr - a)
                 err += e; bias += pr - a; n += 1
@@ -132,6 +134,7 @@ def evaluate(params, cases, teams):
         return {
             "mae": err / max(n, 1), "bias": bias / max(n, 1), "n": int(n),
             "minutes_mae": min_err / max(min_n, 1),
+            "minutes_pred_avg": min_pred_sum / max(min_n, 1), "minutes_act_avg": min_act_sum / max(min_n, 1),
             "top30_avg_actual": top_hits / max(top_n, 1),
             "by_pos": {fb.POS[k]: {"mae": v[0] / max(v[3], 1), "proj_avg": v[1] / max(v[3], 1),
                                    "actual_avg": v[2] / max(v[3], 1), "n": v[3]} for k, v in by_pos.items()},
@@ -170,6 +173,41 @@ def search(current, cases, teams):
         if evaluate(trial, cases, teams)["mae"] < best_mae:
             best = trial
     return best
+
+
+def calibrate_levels(params, cases, teams):
+    """Auto-correct systematic over/under-prediction (Tan, Dec 2026).
+
+    1) minutes: scale expected minutes so the average predicted minutes match reality;
+    2) points per position: scale so each position's average prediction matches its average score.
+    Applied when a gap is over 5%, capped at ±15% from neutral. Rankings within a position barely
+    move; the predicted totals get honest."""
+    p = json.loads(json.dumps(params))
+    notes = []
+    r = evaluate(p, cases, teams)
+    if r["minutes_pred_avg"] > 0:
+        ratio = r["minutes_act_avg"] / r["minutes_pred_avg"]
+        if abs(ratio - 1) > 0.05:
+            old = p.get("minutes_mult", 1.0)
+            p["minutes_mult"] = round(max(0.85, min(1.15, old * ratio)), 3)
+            notes.append(f"minutes ×{old} → ×{p['minutes_mult']}")
+            r = evaluate(p, cases, teams)
+    for _ in range(2):   # a second pass absorbs interaction with the minutes change
+        pm = dict(p["pos_mult"])
+        for k, name in fb.POS.items():
+            bp = r["by_pos"][name]
+            if bp["n"] >= 100 and bp["proj_avg"] > 0:
+                ratio = bp["actual_avg"] / bp["proj_avg"]
+                if abs(ratio - 1) > 0.05:
+                    pm[str(k)] = round(max(0.85, min(1.15, pm.get(str(k), 1.0) * ratio)), 3)
+        if pm == p["pos_mult"]:
+            break
+        for k in pm:
+            if pm[k] != p["pos_mult"].get(k, 1.0):
+                notes.append(f"{fb.POS[int(k)]} points ×{p['pos_mult'].get(k, 1.0)} → ×{pm[k]}")
+        p["pos_mult"] = pm
+        r = evaluate(p, cases, teams)
+    return p, notes, r
 
 
 # ---------------------------------------------------- real sends (live check)
@@ -269,7 +307,18 @@ def main():
         cases.append((gw, players, fx, hb, actual_points(hist, gw)))
 
     current = fb.load_params()
-    cur = evaluate(current, cases, boot["teams"])
+    before = evaluate(current, cases, boot["teams"])
+    calibrated, notes, cur = calibrate_levels(current, cases, boot["teams"])
+    if notes:
+        cal = json.loads(fb.CALIBRATION_FILE.read_text()) if fb.CALIBRATION_FILE.exists() else {"history": []}
+        cal["params"] = calibrated
+        cal.setdefault("history", []).append({
+            "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"), "change": notes, "auto": "level calibration",
+            "bias_before": round(before["bias"], 3), "bias_after": round(cur["bias"], 3),
+            "mae_before": round(before["mae"], 3), "mae_after": round(cur["mae"], 3)})
+        fb.CALIBRATION_FILE.write_text(json.dumps(cal, indent=2))
+        print("Auto-calibrated:", "; ".join(notes))
+        current = calibrated
     best = search(current, cases, boot["teams"]) if len(cases) >= MIN_GWS else current
     new = evaluate(best, cases, boot["teams"])
 
@@ -305,7 +354,8 @@ def main():
 
     SCORECARD.write_text(json.dumps({
         "updated": datetime.now(timezone.utc).isoformat(), "latest_gw": latest, "gws": gws,
-        "current": cur, "real_sends": check_real_sends(api, hist, set(finished)),
+        "current": cur, "before_calibration": before if notes else None,
+        "real_sends": check_real_sends(api, hist, set(finished)),
         "proposal": PROPOSAL.exists(),
     }, indent=2))
     state["last_learned_gw"] = latest
