@@ -170,6 +170,28 @@ def poisson_ge(mu, k):
     return max(0.0, 1 - s)
 
 
+SUSPENDED_SEEN = {}   # player id -> number of games ignored as suspension (for the run log)
+
+
+def suspension_games(hist):
+    """Indexes of history rows the player missed through a red-card ban.
+
+    Premier League bans: straight red = 3 games, red for a second yellow = 1 game.
+    Those games say nothing about whether the manager picks him, so they must not
+    lower his expected minutes."""
+    out = set()
+    for i, h in enumerate(hist or []):
+        if f(h.get("red_cards")) >= 1:
+            ban = 1 if f(h.get("yellow_cards")) >= 1 else 3
+            j = i + 1
+            while ban and j < len(hist):
+                if f(hist[j].get("minutes")) == 0:
+                    out.add(j)
+                ban -= 1
+                j += 1
+    return out
+
+
 def player_rates(p, hist, team_games, captain_mode=False):
     """Per-90 rates (blended season + recent) and minutes expectation.
 
@@ -177,6 +199,11 @@ def player_rates(p, hist, team_games, captain_mode=False):
     last 3 games, and a penalty-taker bonus. Used only to rank captain options."""
     mins = f(p.get("minutes"))
     starts = f(p.get("starts"))
+    susp = suspension_games(hist)
+    if susp:   # drop red-card ban games: absent through suspension, not dropped
+        hist = [h for i, h in enumerate(hist) if i not in susp]
+        team_games = max(1, team_games - len(susp))
+        SUSPENDED_SEEN[p["id"]] = len(susp)
     pos = p["element_type"]
     prior = {1: (0.0, 0.03), 2: (0.04, 0.06), 3: (0.15, 0.13), 4: (0.33, 0.10)}[pos]
     k = 3.0  # 270 minutes of shrinkage
@@ -807,6 +834,9 @@ def main():
         midweek, mw_note = midweek_minutes(boot, deadline, season)
     print(mw_note)
     proj, gws, lam = project(players, boot["teams"], fixtures, histories, next_gw, last_gw, midweek)
+    if SUSPENDED_SEEN:
+        print("Red-card ban games ignored for minutes: " + ", ".join(
+            f"{P[i]['web_name']} ({n})" for i, n in sorted(SUSPENDED_SEEN.items(), key=lambda x: -x[1])))
 
     results = {}
     for H in HORIZONS:
