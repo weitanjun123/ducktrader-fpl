@@ -1,0 +1,95 @@
+⚽ <b>FPL GW20 TRANSFER PLAN</b>
+🗓 Deadline: <b>Wed 06 Jan, 02:00</b> (SGT)
+💰 Bank £0.9m · 🔄 Free transfers: <b>1</b> (estimated)
+
+<b>📈 TOP 5 · next 3 GWs</b>  (your squad: 197.2 xPts)
+🥇 <b>+12.1</b> net (+16.1 − 4 hit), 2 moves:
+      Thiago ➜ Calvert-Lewin (LEE, £6.6m, 34% owned)
+      O.Dango ➜ Barnes (NEW, £6.8m, 31% owned)
+      📅 Calvert-Lewin: MCI(H) 7.1 · TOT(A) 5.6 · CHE(H) 8.3
+      📅 Barnes: MUN(A) 7.1 · FUL(H) 8.0 · ARS(A) 5.1
+      XI gain: GW20 +5.6 · GW21 +4.4 · GW22 +6.1
+🥈 <b>+9.7</b> net (+13.7 − 4 hit), 2 moves:
+      Thiago ➜ Calvert-Lewin (LEE, £6.6m, 34% owned)
+      O.Dango ➜ Szoboszlai (LIV, £6.9m, 18% owned)
+      📅 Calvert-Lewin: MCI(H) 7.1 · TOT(A) 5.6 · CHE(H) 8.3
+      📅 Szoboszlai: SUN(A) 5.2 · CRY(H) 7.1 · MUN(A) 5.5
+      XI gain: GW20 +3.7 · GW21 +3.4 · GW22 +6.5
+🥉 <b>+9.4</b> net: Thiago ➜ Calvert-Lewin (LEE, £6.6m, 34% owned)
+4️⃣ <b>+8.7</b> net (+12.7 − 4 hit), 2 moves:
+      Thiago ➜ Calvert-Lewin (LEE, £6.6m, 34% owned)
+      Rogers ➜ Barnes (NEW, £6.8m, 31% owned)
+5️⃣ <b>+8.7</b> net (+12.7 − 4 hit), 2 moves:
+      Thiago ➜ Calvert-Lewin (LEE, £6.6m, 34% owned)
+      O.Dango ➜ Ødegaard (ARS, £6.9m, 23% owned)
+
+<b>📈 TOP 5 · next 5 GWs</b>  (your squad: 331.8 xPts)
+🥇 <b>+19.7</b> net (+23.7 − 4 hit), 2 moves:
+      Thiago ➜ Calvert-Lewin (LEE, £6.6m, 34% owned)
+      O.Dango ➜ Barnes (NEW, £6.8m, 31% owned)
+      📅 Calvert-Lewin: MCI(H) 7.1 · TOT(A) 5.6 · CHE(H) 8.3
+      📅 Barnes: MUN(A) 7.1 · FUL(H) 8.0 · ARS(A) 5.1
+      XI gain: GW20 +5.6 · GW21 +4.4 · GW22 +6.1
+🥈 <b>+15.6</b> net (+19.6 − 4 hit), 2 moves:
+      Thiago ➜ Calvert-Lewin (LEE, £6.6m, 34% owned)
+      O.Dango ➜ Manzambi (AVL, £6.4m, 14% owned)
+      📅 Calvert-Lewin: MCI(H) 7.1 · TOT(A) 5.6 · CHE(H) 8.3
+      📅 Manzambi: EVE(A) 4.8 · MUN(H) 6.4 · FUL(A) 5.1
+      XI gain: GW20 +3.6 · GW21 +2.7 · GW22 +6.1
+🥉 <b>+15.6</b> net (+19.6 − 4 hit), 2 moves:
+      Thiago ➜ Calvert-Lewin (LEE, £6.6m, 34% owned)
+      O.Dango ➜ Szoboszlai (LIV, £6.9m, 18% owned)
+4️⃣ <b>+15.1</b> net (+19.1 − 4 hit), 2 moves:
+      Thiago ➜ Calvert-Lewin (LEE, £6.6m, 34% owned)
+      Ajer ➜ Silva (BOU, £5.3m, 8% owned)
+5️⃣ <b>+15.0</b> net (+19.0 − 4 hit), 2 moves:
+      Thiago ➜ Calvert-Lewin (LEE, £6.6m, 34% owned)
+      O.Dango ➜ McGinn (AVL, £5.3m, 3% owned)
+
+<b>🗓 THIS WEEK ONLY · GW20</b>  (best XI from your 15, any legal formation: 63.9)
+🥇 <b>+3.5</b> this GW: O.Dango ➜ Barnes (NEW, £6.8m, 31% owned)
+      📅 Barnes: MUN(A) 7.1 · FUL(H) 8.0 · ARS(A) 5.1
+🥈 <b>+3.4</b> this GW: Thiago ➜ Calvert-Lewin (LEE, £6.6m, 34% owned)
+      📅 Calvert-Lewin: MCI(H) 7.1 · TOT(A) 5.6 · CHE(H) 8.3
+🥉 <b>+2.0</b> this GW: Haaland ➜ Calvert-Lewin (LEE, £6.6m, 34% owned)
+      📅 Calvert-Lewin: MCI(H) 7.1 · TOT(A) 5.6 · CHE(H) 8.3
+
+👑 <b>Captain GW20:</b> Calvert-Lewin (captain score 7.5 · xPts 7.1)
+🥈 <b>Vice:</b> Groß (6.3 · 6.5)
+<i>Captain score = xG/xA (luck stripped out) + recent minutes + penalties</i>
+
+🧩 <b>Best XI GW20</b> (after the 3-GW move)
+GKP: Raya 3.4
+DEF: De Cuyper 5.6, Gabriel 4.7, Thomas 3.8
+MID: Barnes 7.1, Groß 6.5, Rogers 6.4, Wirtz 5.7, Gomez 5.5
+FWD: Calvert-Lewin 7.1, Haaland 5.7
+🪑 Bench: Dubravka, Barry, Ajer, Hill
+
+🎯 <b>Free Hit squad GW20</b>: 74.3 xPts vs your team 63.1 (<b>+11.2</b>)
+GKP: Trafford 4.1
+DEF: De Cuyper 5.6, Vuskovic 5.1, Elvedi 4.7
+MID: B.Fernandes (C) 8.1, Barnes 7.1, Groß 6.5, Rogers 6.4, Gibbs-White 6.0
+FWD: Calvert-Lewin 7.1, Haaland 5.7
+🪑 Bench: N.Jackson, Tzolakis, O'Shea, Davis
+Worth playing only if the gain beats what this chip could earn in a later week.
+
+<b>🤖 BOT TEAM vs 🦆 YOU</b>
+Last: GW18 bot <b>53</b> · you <b>64</b>
+Since GW16: bot 177 · you 189 → <b>you +12</b>
+Bot's GW20 moves: N.Jackson ➜ Calvert-Lewin (LEE, £6.6m)
+XI: Trafford, De Cuyper, Gabriel, Van Hecke, Barnes, Groß (V), Wirtz, Ødegaard, Szoboszlai, Calvert-Lewin (C), Haaland
+Bench: Raya, Barry, Thomas, Hill · predicted 68
+
+
+🚑 <b>Team news</b> (FPL)
+• Dubravka (your): Knee injury - Expected back 3 Jan – 0% to play
+• Hill (your): Head injury - 75% chance of playing
+<i>no API-Football key – midweek games not checked</i>
+
+📊 <b>Model check</b> (GW11–18, 2831 player-games)
+Avg miss: <b>2.22 pts</b> per player · no overall lean (-0.01)
+Its top-30 picks scored 4.5 pts on average · minutes off by 25′
+Your GW18 team: predicted 68, scored 64
+My top transfer GW18: ✅ +1 pts vs keeping
+
+<i>xPts = DuckTrader model using FPL API xG/xA, minutes and fixtures. Prices use current cost; your real sell price may be a little lower.</i>
