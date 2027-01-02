@@ -192,6 +192,37 @@ def suspension_games(hist):
     return out
 
 
+INJURY_SEEN = {}   # player id -> number of games ignored as injury absence (for the run log)
+
+
+def injury_games(hist, min_run=2, avail_start_rate=0.6):
+    """Indexes of history rows missed through (likely) injury, not rotation.
+
+    A run of min_run+ games in a row with 0 minutes, followed later by an appearance,
+    counts as an injury absence when the player started most of the games he was
+    available for. Rotation players (low start rate outside those runs) are left alone."""
+    rows = hist or []
+    runs, i = [], 0
+    while i < len(rows):
+        if f(rows[i].get("minutes")) == 0:
+            j = i
+            while j < len(rows) and f(rows[j].get("minutes")) == 0:
+                j += 1
+            if j - i >= min_run and j < len(rows):   # he came back afterwards
+                runs.append(range(i, j))
+            i = j
+        else:
+            i += 1
+    if not runs:
+        return set()
+    out = {k for r in runs for k in r}
+    rest = [h for k, h in enumerate(rows) if k not in out]
+    if not rest:
+        return set()
+    started = sum(1 for h in rest if f(h.get("starts")) >= 1 or f(h.get("minutes")) >= 60)
+    return out if started / len(rest) >= avail_start_rate else set()
+
+
 def player_rates(p, hist, team_games, captain_mode=False):
     """Per-90 rates (blended season + recent) and minutes expectation.
 
@@ -204,6 +235,11 @@ def player_rates(p, hist, team_games, captain_mode=False):
         hist = [h for i, h in enumerate(hist) if i not in susp]
         team_games = max(1, team_games - len(susp))
         SUSPENDED_SEEN[p["id"]] = len(susp)
+    inj = injury_games(hist)
+    if inj:   # drop injury absences: missing through injury says nothing about being picked
+        hist = [h for i, h in enumerate(hist) if i not in inj]
+        team_games = max(1, team_games - len(inj))
+        INJURY_SEEN[p["id"]] = len(inj)
     pos = p["element_type"]
     prior = {1: (0.0, 0.03), 2: (0.04, 0.06), 3: (0.15, 0.13), 4: (0.33, 0.10)}[pos]
     k = 3.0  # 270 minutes of shrinkage
@@ -834,6 +870,9 @@ def main():
         midweek, mw_note = midweek_minutes(boot, deadline, season)
     print(mw_note)
     proj, gws, lam = project(players, boot["teams"], fixtures, histories, next_gw, last_gw, midweek)
+    if INJURY_SEEN:
+        print("Injury absences ignored for minutes: " + ", ".join(
+            f"{P[i]['web_name']} ({n})" for i, n in sorted(INJURY_SEEN.items(), key=lambda x: -x[1])[:40]))
     if SUSPENDED_SEEN:
         print("Red-card ban games ignored for minutes: " + ", ".join(
             f"{P[i]['web_name']} ({n})" for i, n in sorted(SUSPENDED_SEEN.items(), key=lambda x: -x[1])))
